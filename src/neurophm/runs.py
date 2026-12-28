@@ -49,7 +49,7 @@ class Run:
     def __init__(self, directory: Path, record: RunRecord, lock: int, minutes: float | None) -> None:
         self.directory = directory
         self.seeds = record.seeds
-        self._record = record
+        self.record = record
         self._lock = lock
         self._begin = time.monotonic()
         self._turn = math.inf if minutes is None else 60 * minutes
@@ -68,10 +68,10 @@ class Run:
             self._close("done" if error is None and not self._stopped else "interrupted")
 
     def uses(self, name: str, sha256: str) -> None:
-        inputs = self._record.data.inputs
+        inputs = self.record.data.inputs
         if inputs.get(name, sha256) != sha256:
             raise UserError(f"{name} has changed since this run started; delete {self.directory} to begin again")
-        self._update(data=self._record.data.model_copy(update={"inputs": {**inputs, name: sha256}}))
+        self._update(data=self.record.data.model_copy(update={"inputs": {**inputs, name: sha256}}))
 
     def finished(self, unit: str) -> bool:
         return self._file(unit).is_file()
@@ -91,7 +91,7 @@ class Run:
         if not path.resolve().is_relative_to(self.directory.resolve()):
             raise ValueError(f"{path} is not in the folder of the run")
         name = path.resolve().relative_to(self.directory.resolve()).as_posix()
-        self._update(artifacts={**self._record.artifacts, name: sha256_of(path)})
+        self._update(artifacts={**self.record.artifacts, name: sha256_of(path)})
 
     def time_is_up(self) -> bool:
         self._stopped = self._stopped or time.monotonic() - self._begin >= self._turn
@@ -103,8 +103,8 @@ class Run:
         return self.directory / _UNITS / f"{unit}.csv"
 
     def _update(self, **changes: object) -> None:
-        self._record = self._record.model_copy(update=changes)
-        _save(self.directory, self._record)
+        self.record = self.record.model_copy(update=changes)
+        _save(self.directory, self.record)
 
     def _close(self, status: Literal["interrupted", "done", "failed"]) -> None:
         try:
@@ -112,7 +112,7 @@ class Run:
             with replacing(self.directory / _MEASURES) as file:
                 file.write(b"".join([_csv([Measure._fields]), *(unit.read_bytes() for unit in units)]))
             _tidy(self.directory / _METRICS)
-            spent, gpu, before = time.monotonic() - self._begin, _gpu(), self._record
+            spent, gpu, before = time.monotonic() - self._begin, _gpu(), self.record
             timing = before.time.model_copy(
                 update={
                     "finished_at": None if status == "interrupted" else datetime.now(UTC),

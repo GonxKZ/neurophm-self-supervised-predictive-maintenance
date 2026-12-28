@@ -5,12 +5,9 @@ values and to do what its contract says.
 """
 
 import argparse
-import sys
 import types
-from collections.abc import Iterator
-from importlib import import_module
+from collections.abc import Callable, Iterator
 from inspect import signature
-from pathlib import Path
 from typing import Annotated, TypeAliasType, get_args
 
 import pytest
@@ -215,17 +212,12 @@ def build(params, encoder):
     ],
 )
 def test_a_badly_made_component_is_caught(
-    kind: Kind, source: str, message: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    kind: Kind, source: str, message: str, add_component: Callable[[str, str, str], None]
 ) -> None:
-    (tmp_path / "badly_made.py").write_text(START + source)
-    package = import_module(f"neurophm.{kind}")
-    monkeypatch.setattr(package, "__path__", [*package.__path__, str(tmp_path)])
-    try:
-        assert "badly_made" in available(kind)
-        with pytest.raises((AssertionError, TypeError, UserError), match=message):
-            check(kind, "badly_made")
-    finally:
-        sys.modules.pop(f"neurophm.{kind}.badly_made", None)
+    add_component(kind, "badly_made", START + source)
+    assert "badly_made" in available(kind)
+    with pytest.raises((AssertionError, TypeError, UserError), match=message):
+        check(kind, "badly_made")
 
 
 def test_names_outside_the_list_are_never_imported() -> None:

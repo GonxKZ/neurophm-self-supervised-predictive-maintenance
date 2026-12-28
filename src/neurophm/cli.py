@@ -30,6 +30,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except UserError as error:
         print(f"neurophm: {error}", file=sys.stderr)  # noqa: T201 - the one place that talks to the user for all
         return 1
+    except KeyboardInterrupt:
+        print("neurophm: interrupted", file=sys.stderr)  # noqa: T201
+        return 130  # as the shell reports a program that Ctrl-C stopped
 
 
 if __name__ == "__main__":
