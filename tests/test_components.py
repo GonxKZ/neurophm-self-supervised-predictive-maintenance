@@ -240,6 +240,16 @@ class Outer(Strict):
     methods: Annotated[dict[str, Choice], Of("life")] = Field(default_factory=dict[str, Choice])
 
 
+@pytest.mark.parametrize(
+    ("kind", "name", "size"),
+    [("networks", "patch_transformer", "width"), ("objectives", "masked_autoencoder", "decoder_width")],
+)
+def test_a_width_that_the_heads_cannot_share_is_rejected_before_building(kind: Kind, name: str, size: str) -> None:
+    resolve(kind, Choice(name=name, params={size: 32}))
+    with pytest.raises(UserError, match=f"{kind}/{name}: .*multiple of"):
+        resolve(kind, Choice(name=name, params={size: 30}))  # for four heads
+
+
 def test_the_configuration_that_is_kept_has_every_default(monkeypatch: pytest.MonkeyPatch) -> None:
     module = types.SimpleNamespace(Params=Outer)
 

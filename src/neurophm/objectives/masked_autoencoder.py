@@ -13,7 +13,7 @@ from neurophm.contracts.nn import Batch, Encoder, Objective, TokenEncoder
 
 class Params(Strict):
     hidden: Annotated[float, Field(gt=0, lt=1)] = 0.7
-    decoder_width: Annotated[int, Field(ge=8)] = 64
+    decoder_width: Annotated[int, Field(ge=8, multiple_of=4)] = 64  # shared by four heads
     decoder_depth: Annotated[int, Field(ge=1)] = 2
 
 

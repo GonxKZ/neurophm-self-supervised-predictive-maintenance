@@ -1,9 +1,9 @@
 """Transformer over patches of the sequence. The only network here that can hide part of its input."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import torch
-from pydantic import Field
+from pydantic import Field, model_validator
 from torch import Tensor, nn
 
 from neurophm.config import Strict
@@ -16,6 +16,12 @@ class Params(Strict):
     depth: Annotated[int, Field(ge=1)] = 4
     heads: Annotated[int, Field(ge=1)] = 4
     activation: Literal["gelu", "relu"] = "gelu"
+
+    @model_validator(mode="after")
+    def _shared(self) -> Self:
+        if self.width % self.heads:
+            raise ValueError(f"width is {self.width}, which is not a multiple of its {self.heads} heads")
+        return self
 
 
 class PatchTransformer(TokenEncoder):
