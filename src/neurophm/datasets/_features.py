@@ -10,6 +10,7 @@ from neurophm.config import UserError
 from neurophm.datasets._store import Store
 from neurophm.files import replacing, sha256_of
 from neurophm.signal.definition import signal_version
+from neurophm.signal.level import rms
 
 _KEYS = ["bearing", "index", "channel"]
 
@@ -34,6 +35,15 @@ def write_features(store: Store, name: str, table: pl.DataFrame, source: Mapping
         made_from = {"signal_version": signal_version(), **source, "store": store.sha256}
         ordered.write_parquet(output, metadata=made_from)
     return _read(path)
+
+
+def write_levels(store: Store) -> Features:
+    """The smallest table that gives a history: the RMS of each record and channel, and no other column."""
+    rows: list[tuple[str, int, str, float]] = []
+    for at, (bearing, index) in enumerate(store.table.select("bearing", "index").iter_rows()):
+        signal = store.signal(at)
+        rows += [(bearing, index, *pair) for pair in zip(signal.channels, rms(signal).tolist(), strict=True)]
+    return write_features(store, "levels", pl.DataFrame(rows, schema=[*_KEYS, "rms"], orient="row"), {})
 
 
 def read_features(store: Store, name: str) -> Features:
