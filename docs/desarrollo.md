@@ -62,6 +62,7 @@ def run(self, recorder: Recorder) -> None:
 - `recorder.uses` apunta la huella de cada conjunto antes de leerlo. Si cambia a mitad de la ejecución, esta se niega a seguir.
 - `recorder.measure` escribe las medidas de la unidad de una vez, y con eso queda hecha. Tiene que ser lo último.
 - Las medidas salen de `evaluation/scores.py`, para que un nombre signifique lo mismo en todas partes, y hay una fila por rodamiento. Los tiempos no van en `measures.csv`: cambian de una vez a otra.
+- En CPU, el número de hilos de PyTorch cambia las últimas cifras. Si las medidas salen de un entrenamiento en CPU, fíjalo, como hace la demostración.
 - Para contar lo que pasa se usa `logging`. Solo los módulos de `commands` escriben en la salida.
 
 [`experiments/demo.py`](../src/neurophm/experiments/demo.py) hace todo esto.

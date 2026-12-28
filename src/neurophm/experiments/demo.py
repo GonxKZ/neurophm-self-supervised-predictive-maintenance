@@ -101,6 +101,7 @@ class Demo:
     def _pretrain(self, seed: int, recorder: Recorder, unit: str, bench: _Bench) -> list[Measure]:
         params, name = self.params, self.params.objective.name
         torch.manual_seed(seed)  # for the initial weights
+        torch.set_num_threads(1)  # the last digits of the measures depend on how many there are
         encoder = create("networks", params.network, Encoder, inputs=1, length=WINDOWS.length)
         objective = create("objectives", params.objective, Objective, encoder=encoder)
         if objective.pairing is not Pairing.NONE:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 from neurophm.cli import main
 from neurophm.contracts.assessment import Assessment
@@ -134,6 +135,7 @@ def test_the_run_knows_every_value_that_it_used(finished: Path) -> None:
 
 def test_the_same_order_gives_the_same_measures_even_if_it_is_cut(finished: Path, tmp_path: Path) -> None:
     whole = (finished / "measures.csv").read_bytes()
+    torch.set_num_threads(torch.get_num_threads() + 1)  # nor do they depend on the cores that are free
     assert main(order(tmp_path)) == 0
     assert (all_runs()[-1][0] / "measures.csv").read_bytes() == whole
     cut = order(tmp_path, "minutes = 60", "minutes = 1e-9")
