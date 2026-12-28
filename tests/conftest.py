@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-# Before NumPy and PyTorch are imported. The networks and signals of the tests are tiny, and with more threads they would
-# only wait for each other
+# Before NumPy and PyTorch are imported. The networks and signals of the tests are tiny, and more threads would only
+# wait for each other
 os.environ.update(dict.fromkeys(("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"), "1"))
 
 

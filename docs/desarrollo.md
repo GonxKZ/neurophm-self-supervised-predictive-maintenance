@@ -85,7 +85,7 @@ def run(self, recorder: Recorder) -> None:
 | `integration.yml` | desde `ci.yml` | ejecuta la demostración, instala el paquete sin PyTorch en otro entorno y comprueba que allí el modelo exportado da la misma respuesta |
 | `release.yml` | etiquetas `v*` | construye y publica una versión |
 
-La rama principal solo exige el trabajo `required`, que falla si falla o se cancela cualquiera de los demás.
+El trabajo `required` falla si falla o se cancela cualquiera de los demás, así que es el único que hay que exigir para fusionar un PR.
 
 Para pasar en tu equipo lo que no necesita Docker:
 
