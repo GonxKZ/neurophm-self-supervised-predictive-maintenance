@@ -38,7 +38,7 @@ class Environment(Strict):
 class Timing(Strict):
     started_at: AwareDatetime
     finished_at: AwareDatetime | None = None
-    wall_s: float = 0.0  # of all its turns
+    wall_s: float = 0.0  # of its turns, without those whose process died before noting it
     gpu_s: float = 0.0  # of the turns that used the GPU
     resumed: int = 0
 
