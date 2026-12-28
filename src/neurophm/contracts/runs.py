@@ -57,7 +57,7 @@ class RunRecord(Strict):
     status: Literal["running", "interrupted", "done", "failed"]
     command: tuple[str, ...]  # without the path of the interpreter or of the personal folder
     code: Code
-    config: dict[str, JsonValue]  # the `ExperimentFile` with every default written down (`components.resolve`)
+    config: dict[str, JsonValue]  # the `ExperimentFile` with every default (`components.resolve`), without `minutes`
     config_sha256: Sha256
     seeds: tuple[int, ...]
     data: Data
@@ -86,7 +86,7 @@ class ExperimentFile(Strict):
 
     experiment: Choice
     seeds: Annotated[tuple[int, ...], Field(min_length=1)]
-    minutes: Annotated[float, Field(gt=0)] | None = None  # length of a turn; None runs to the end
+    minutes: Annotated[float, Field(gt=0)] | None = None  # length of a turn, which changes no measure; None: no limit
 
 
 @runtime_checkable

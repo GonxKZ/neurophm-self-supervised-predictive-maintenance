@@ -110,6 +110,16 @@ def test_a_run_that_is_repeated_after_its_turn_goes_on_where_it_was() -> None:
     assert (second.directory / "measures.csv").read_text() == MEASURES
 
 
+def test_a_run_goes_on_with_turns_of_another_length() -> None:
+    """It changes no measure. run.json does not keep it: it could only tell that of the first turn."""
+    with open_run(FILE.model_copy(update={"minutes": 1e-9}), ORDER) as first:
+        assert first.time_is_up()
+    with open_run(FILE.model_copy(update={"minutes": 60}), ORDER) as second:
+        assert second.directory == first.directory
+        assert not second.time_is_up()
+    assert "minutes" not in second.record.config
+
+
 def test_without_a_turn_the_time_is_never_up() -> None:
     with open_run(FILE, ORDER) as run:
         assert not run.time_is_up()

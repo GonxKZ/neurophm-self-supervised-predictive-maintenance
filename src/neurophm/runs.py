@@ -197,7 +197,7 @@ def _start(new: RunRecord, minutes: float | None) -> Run:
 
 
 def _describe(file: ExperimentFile, command: Sequence[str]) -> RunRecord:
-    config = cast("dict[str, JsonValue]", json.loads(_anonymous(file.model_dump_json())))
+    config = cast("dict[str, JsonValue]", json.loads(_anonymous(file.model_dump_json(exclude={"minutes"}))))
     now = datetime.now(UTC)
     return RunRecord(
         id=f"{now:%Y%m%d-%H%M%S}-{file.experiment.name.replace('_', '-')}",

@@ -120,7 +120,7 @@ Cada conjunto se convierte a un formato común: una matriz por ensayo y una tabl
 | `measures.csv` | todas las medidas juntas, siempre en el mismo orden |
 | `metrics.jsonl` | una línea por paso de entrenamiento |
 
-Un experimento es una lista de **unidades de trabajo**. Si la ejecución se corta, queda como `interrupted`; al repetir la misma orden salta las unidades acabadas, y las medidas son las mismas que sin el corte. Solo continúa si no ha cambiado nada de lo que decide las medidas: la configuración, el commit, el código, las dependencias, los archivos de `protocol/`, la definición de la señal, Python, PyTorch, el procesador y el motor de los cálculos. Si ha cambiado algo, empieza otra. Si el proceso muere de golpe, `neurophm runs` lo nota, porque el sistema ha soltado el cerrojo de la carpeta.
+Un experimento es una lista de **unidades de trabajo**. Si la ejecución se corta, queda como `interrupted`; al repetir la misma orden salta las unidades acabadas, y las medidas son las mismas que sin el corte. Solo continúa si no ha cambiado nada de lo que decide las medidas: la configuración, el commit, el código, las dependencias, los archivos de `protocol/`, la definición de la señal, Python, PyTorch, el procesador y el motor de los cálculos. Si ha cambiado algo, empieza otra. La duración de cada turno, `minutes`, no cuenta. Si el proceso muere de golpe, `neurophm runs` lo nota, porque el sistema ha soltado el cerrojo de la carpeta.
 
 El código de salida dice qué hacer después: 0, ha acabado; 75, se acabó el turno que fijaba `minutes` y hay que repetir la orden; 130, alguien la ha parado; 1, hay algo que arreglar, y el mensaje dice qué.
 
