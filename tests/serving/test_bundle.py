@@ -1,8 +1,6 @@
 """An exported model is only used if it is the one that was exported and still gives the same answer."""
 
 import json
-import subprocess
-import sys
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,7 +15,7 @@ from neurophm.contracts.health import HealthRule
 from neurophm.files import sha256_of
 from neurophm.serving.bundle import Bundle, Example, save_bundle
 from neurophm.signal.definition import signal_version
-from support import wearing
+from support import wearing, without_extras
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -197,12 +195,6 @@ def test_the_life_of_a_bearing_is_read_from_its_trajectory(wrong: dict[str, obje
 
 
 def test_it_works_where_pytorch_is_not_installed(folder: Path) -> None:
-    code = """
-import sys
-sys.modules.update(torch=None, polars=None, sklearn=None)  # any import of them fails from here on
-from pathlib import Path
-from neurophm.serving.bundle import Bundle
-print(Bundle.load(Path(sys.argv[1])).manifest.name)
-"""
-    done = subprocess.run([sys.executable, "-c", code, str(folder)], capture_output=True, text=True, check=False)
+    code = "from neurophm.serving.bundle import *; print(Bundle.load(Path(sys.argv[1])).manifest.name)"
+    done = without_extras(code, str(folder))
     assert (done.stdout, done.stderr) == ("toy\n", "")

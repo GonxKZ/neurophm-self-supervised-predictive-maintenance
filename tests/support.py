@@ -1,5 +1,7 @@
-"""Bearings made of numbers, and small converted datasets whose tables of features are written by hand."""
+"""Bearings made of numbers, small converted datasets written by hand, and an install without the extras."""
 
+import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -84,3 +86,21 @@ def values_of(store: Store, values: Mapping[tuple[int, str], Mapping[str, float]
         for bearing, index, channel in keys.iter_rows()
     ]
     return pl.DataFrame(rows)
+
+
+ABSENT = """
+import sys
+
+class Absent:
+    def find_spec(self, name, path=None, target=None):
+        if name in ("torch", "polars", "sklearn"):
+            raise ModuleNotFoundError(f"No module named '{name}'", name=name)
+
+sys.meta_path.insert(0, Absent())
+"""
+
+
+def without_extras(code: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """Runs code in another process where what the extras bring cannot be imported, as in the service."""
+    order = [sys.executable, "-c", ABSENT + code, *arguments]
+    return subprocess.run(order, capture_output=True, text=True, check=False)

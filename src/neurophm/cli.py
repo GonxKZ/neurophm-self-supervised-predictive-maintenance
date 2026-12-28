@@ -28,11 +28,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return found[str(args.command).replace("-", "_")].run(args)
     except UserError as error:
-        print(f"neurophm: {error}", file=sys.stderr)  # noqa: T201 - the one place that talks to the user for all
-        return 1
+        message, code = str(error), 1
+    except ModuleNotFoundError as error:
+        if error.name is None or error.name.startswith("neurophm"):
+            raise  # a mistake in this package
+        message, code = f"{error.name} is not installed; it comes with the extras 'research' and 'cpu' or 'cuda'", 1
     except KeyboardInterrupt:
-        print("neurophm: interrupted", file=sys.stderr)  # noqa: T201
-        return 130  # as the shell reports a program that Ctrl-C stopped
+        message, code = "interrupted", 130  # as the shell reports a program that Ctrl-C stopped
+    print(f"neurophm: {message}", file=sys.stderr)  # noqa: T201 - the one place that talks to the user for all
+    return code
 
 
 if __name__ == "__main__":
