@@ -37,11 +37,15 @@ jobs:
     # GitHub prefers $/ to ./ since July 2026, but actionlint 1.7.12 rejects it
     uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
 
+  integration:
+    name: Integration
+    uses: ./.github/workflows/integration.yml # zizmor: ignore[self-repository]
+
   # The only check that the main branch asks for
   required:
     name: required
     if: always()
-    needs: [python, security]
+    needs: [python, security, integration]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
