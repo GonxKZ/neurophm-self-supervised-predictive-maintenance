@@ -209,6 +209,7 @@ def _describe(file: ExperimentFile, command: Sequence[str]) -> RunRecord:
         seeds=file.seeds,
         data=Data(
             splits_sha256=_known(_PROTOCOL / "splits.toml"),
+            health_sha256=_known(_PROTOCOL / "health.toml"),
             protocol_sha256=_known(_PROTOCOL / "PROTOCOL.md"),
             signal_version=signal_version(),
         ),
@@ -218,9 +219,14 @@ def _describe(file: ExperimentFile, command: Sequence[str]) -> RunRecord:
 
 
 def _conditions(record: RunRecord) -> tuple[object, ...]:
-    """What has to be the same for a run to go on: anything else would mix two experiments in one table."""
+    """What has to be the same for a run to go on: anything else would mix two experiments in one table.
+
+    What is left out is noted on the way: the inputs, which `Run.uses` compares, the GPU and the unsaved changes.
+    """
+    code = record.code.model_copy(update={"dirty": False})
     data = record.data.model_copy(update={"inputs": {}})
-    return record.config_sha256, record.code.commit, record.code.source_sha256, data
+    environment = record.environment.model_copy(update={"gpu": None, "cuda": None, "precision": "float32"})
+    return record.config_sha256, code, data, environment
 
 
 def _records() -> list[tuple[Path, RunRecord | None]]:

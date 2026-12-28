@@ -21,6 +21,7 @@ class Code(Strict):
 class Data(Strict):
     inputs: dict[str, Sha256] = Field(default_factory=dict[str, str])  # what `Recorder.uses` noted
     splits_sha256: Sha256 | None = None
+    health_sha256: Sha256 | None = None
     protocol_sha256: Sha256 | None = None  # None until protocol/PROTOCOL.md exists
     signal_version: Sha256
 

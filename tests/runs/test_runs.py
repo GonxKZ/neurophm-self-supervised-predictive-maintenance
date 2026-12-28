@@ -145,6 +145,50 @@ def test_another_configuration_or_another_code_starts_another_run(monkeypatch: p
         assert changed.directory != before.directory
 
 
+def rewrite(directory: Path, part: str, **values: object) -> None:
+    """Leaves run.json as if the first turn had been launched with something else."""
+    path = directory / "run.json"
+    record = json.loads(path.read_text())
+    record[part] |= values
+    path.write_text(json.dumps(record))
+    runs.read_run(directory)  # it is still a run
+
+
+@pytest.mark.parametrize(
+    ("part", "field", "value"),
+    [
+        ("code", "commit", "0" * 40),
+        ("code", "lock_sha256", "0" * 64),
+        ("code", "source_sha256", "0" * 64),
+        ("data", "splits_sha256", "0" * 64),
+        ("data", "health_sha256", "0" * 64),
+        ("data", "protocol_sha256", "0" * 64),
+        ("data", "signal_version", "0" * 64),
+        ("environment", "python", "3.0.0"),
+        ("environment", "cpu", "another"),
+        ("environment", "torch", "2.0.0"),
+        ("environment", "backend", "native"),
+    ],
+)
+def test_a_run_does_not_go_on_with_something_else(part: str, field: str, value: str) -> None:
+    """Its run.json would keep on saying what the first turn used."""
+    with cut() as before:
+        pass
+    rewrite(before.directory, part, **{field: value})
+    with open_run(FILE, ORDER) as other:
+        assert other.directory != before.directory
+
+
+def test_a_run_goes_on_although_it_used_the_gpu_or_had_unsaved_changes() -> None:
+    """The GPU is noted when a turn ends, so nobody knows it when the next one begins."""
+    with cut() as before:
+        pass
+    rewrite(before.directory, "environment", gpu="a card", cuda="12.8", precision="bfloat16")
+    rewrite(before.directory, "code", dirty=not before.record.code.dirty)
+    with open_run(FILE, ORDER) as again:
+        assert again.directory == before.directory
+
+
 LONG = """
 import sys, time
 from neurophm.contracts.runs import ExperimentFile, Measure
@@ -274,6 +318,7 @@ def test_a_run_knows_the_code_the_data_and_the_machine() -> None:
     assert record.code.commit == head
     assert record.code.lock_sha256 == runs.sha256_of(root / "uv.lock")
     assert record.data.splits_sha256 == runs.sha256_of(root / "protocol" / "splits.toml")
+    assert record.data.health_sha256 == runs.sha256_of(root / "protocol" / "health.toml")
     assert record.data.signal_version == runs.signal_version()
     assert record.environment.python == ".".join(map(str, sys.version_info[:3]))
     assert record.environment.cpu
