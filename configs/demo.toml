@@ -1,0 +1,11 @@
+# The whole path in small, without a GPU and without downloading anything. Its numbers are not results.
+seeds = [0]
+
+[experiment]
+name = "demo"
+
+[experiment.params]
+data = { bearings = 8 } # all of them invented; the last one is the new one
+network = { name = "patch_transformer", params = { width = 32, depth = 1 } }
+objective = { name = "masked_autoencoder", params = { decoder_width = 32, decoder_depth = 1 } }
+plan = { steps = 50, batch = 32 }

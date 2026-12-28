@@ -7,7 +7,7 @@ from pydantic import Field
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-from neurophm.config import Strict
+from neurophm.config import Strict, UserError
 from neurophm.contracts.nn import Batch, Encoder, Objective, TokenEncoder
 
 
@@ -46,5 +46,5 @@ class MaskedAutoencoder(Objective):
 
 def build(params: Params, encoder: Encoder) -> Objective:
     if not isinstance(encoder, TokenEncoder):
-        raise TypeError("the masked autoencoder needs an encoder that works with patches")
+        raise UserError("the masked autoencoder needs an encoder that works with patches")
     return MaskedAutoencoder(params, encoder)

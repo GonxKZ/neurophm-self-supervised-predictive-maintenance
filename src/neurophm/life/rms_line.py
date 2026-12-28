@@ -7,9 +7,10 @@ import numpy as np
 
 from neurophm.config import Strict
 from neurophm.contracts.arrays import Double
-from neurophm.contracts.life import LifeEstimator, LifeModel, to_log
+from neurophm.contracts.bundle import LinearHead
+from neurophm.contracts.life import to_log
 from neurophm.contracts.trajectories import Case, Trajectory
-from neurophm.health.features import level_features
+from neurophm.health.features import LEVEL_FEATURES, level_features
 
 
 class Params(Strict):
@@ -29,12 +30,22 @@ class Line:
         quantiles[:started] = np.nan
         return quantiles
 
+    def head(self) -> LinearHead:
+        """The same line in the form that an exported model carries."""
+        return LinearHead(
+            columns=LEVEL_FEATURES[:1],
+            centre=(0.0,),
+            scale=(1.0,),
+            weights=((self.slope,),) * 3,
+            bias=(self.offset - self.deviation, self.offset, self.offset + self.deviation),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class LineEstimator:
     params: Params
 
-    def fit(self, train: Sequence[Case], seed: int) -> LifeModel:
+    def fit(self, train: Sequence[Case], seed: int) -> Line:
         xs: list[Double] = []
         ys: list[Double] = []
         weights: list[Double] = []
@@ -58,5 +69,5 @@ class LineEstimator:
         )
 
 
-def build(params: Params) -> LifeEstimator:
+def build(params: Params) -> LineEstimator:
     return LineEstimator(params)

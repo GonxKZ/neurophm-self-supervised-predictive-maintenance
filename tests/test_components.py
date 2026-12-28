@@ -8,6 +8,7 @@ import argparse
 import types
 from collections.abc import Callable, Iterator
 from inspect import signature
+from pathlib import Path
 from typing import Annotated, TypeAliasType, get_args
 
 import pytest
@@ -16,15 +17,16 @@ from pydantic import BaseModel, Field, JsonValue
 
 from neurophm import components
 from neurophm.components import Kind, Of, available, create, load, resolve
-from neurophm.config import Choice, Strict, UserError, fingerprint
+from neurophm.config import Choice, Strict, UserError, fingerprint, read_toml
 from neurophm.contracts.datasets import DatasetSource, RemoteFile
 from neurophm.contracts.detection import DetectorEstimator
 from neurophm.contracts.faults import ClassifierEstimator
 from neurophm.contracts.life import LifeEstimator
 from neurophm.contracts.nn import Batch, Encoder, Objective, Pairing, TokenEncoder
-from neurophm.contracts.runs import Experiment
+from neurophm.contracts.runs import Experiment, ExperimentFile
 
 KINDS: tuple[Kind, ...] = get_args(Kind.__value__)
+CONFIGURATIONS = Path(__file__).parent.parent / "configs"
 PROTOCOLS: dict[Kind, type] = {
     "life": LifeEstimator,
     "classifiers": ClassifierEstimator,
@@ -257,3 +259,11 @@ def test_the_configuration_that_is_kept_has_every_default(monkeypatch: pytest.Mo
     assert fingerprint(kept) == fingerprint(resolve("experiments", kept))
     with pytest.raises(UserError, match="networks/gru: wide: Extra inputs"):
         resolve("experiments", Choice(name="x", params={"main": {"name": "gru", "params": {"wide": 3}}}))
+
+
+def test_every_configuration_is_right_down_to_the_last_component() -> None:
+    paths = sorted(CONFIGURATIONS.rglob("*.toml"))
+    assert CONFIGURATIONS / "demo.toml" in paths
+    for path in paths:
+        kept = resolve("experiments", read_toml(path, ExperimentFile).experiment)
+        create("experiments", kept, Experiment)

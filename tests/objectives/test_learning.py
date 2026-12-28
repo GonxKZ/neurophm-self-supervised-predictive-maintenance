@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from neurophm.components import create
-from neurophm.config import Choice
+from neurophm.config import Choice, UserError
 from neurophm.contracts.nn import Batch, Encoder, Objective, Scoring
 
 
@@ -55,7 +55,7 @@ def test_the_loss_goes_down_on_a_fixed_batch(inputs: int, length: int, patch: in
 
 def test_the_masked_autoencoder_rejects_an_encoder_without_patches() -> None:
     encoder = create("networks", Choice(name="gru"), Encoder, inputs=1, length=2560)
-    with pytest.raises(TypeError, match="works with patches"):
+    with pytest.raises(UserError, match="works with patches"):
         create("objectives", Choice(name="masked_autoencoder"), Objective, encoder=encoder)
 
 

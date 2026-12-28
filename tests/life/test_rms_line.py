@@ -7,8 +7,12 @@ import pytest
 
 from neurophm.components import create
 from neurophm.config import Choice
+from neurophm.contracts.arrays import Double
 from neurophm.contracts.life import LifeEstimator, LifeModel, from_log, to_log
 from neurophm.contracts.trajectories import Case, Ending
+from neurophm.health.features import LEVEL_FEATURES, level_features
+from neurophm.life.rms_line import Params, build
+from neurophm.serving.assess import apply
 from support import case
 
 
@@ -58,6 +62,16 @@ def test_every_bearing_weighs_the_same_whatever_it_lasted(cases: list[Case]) -> 
     each = [to_log(c.ending.remaining(c.trajectory.minutes))[c.trajectory.alarm : -1].mean() for c in flat]
     middle = fit(flat).predict(flat[0].trajectory)[-1, 1]
     np.testing.assert_allclose(middle, np.mean(each))
+
+
+def test_the_service_gets_the_same_answer_from_the_exported_line(cases: list[Case]) -> None:
+    *train, test = cases
+    line = build(Params()).fit(train, seed=0)
+    columns: dict[str, Double] = dict(zip(LEVEL_FEATURES, level_features(test.trajectory).T, strict=True))
+    start = test.trajectory.alarm
+    exported = apply(line.head(), columns).T[start:]
+    np.testing.assert_allclose(exported, line.predict(test.trajectory)[start:], rtol=1e-12)
+    assert len(exported) > 20
 
 
 def test_the_logarithm_and_its_inverse_never_give_negative_minutes() -> None:
