@@ -162,11 +162,14 @@ def all_runs() -> list[tuple[Path, RunRecord | None]]:
         if record is None or record.status != "running":
             continue
         lock = _take(directory)
-        if lock is not None:  # so nobody is working on it
-            dead = record.model_copy(update={"status": "interrupted"})
-            _save(directory, dead)
-            os.close(lock)
-            found[at] = directory, dead
+        if lock is None:  # somebody is working on it
+            continue
+        latest = read_run(directory)  # again, because it may have reached its end in the meantime
+        if latest.status == "running":
+            latest = latest.model_copy(update={"status": "interrupted"})
+            _save(directory, latest)
+        os.close(lock)
+        found[at] = directory, latest
     return found
 
 

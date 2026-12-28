@@ -184,6 +184,22 @@ def test_a_process_that_dies_leaves_a_run_that_can_go_on(alive: tuple[subprocess
     assert lines == [{"unit": "line/seed-0", "step": 1, "loss": 1.0}]  # the step was repeated, and the last one counts
 
 
+def test_a_run_that_ends_while_the_runs_are_listed_keeps_its_end(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The list is read first, and the lock of a run is free as soon as it ends."""
+    run = open_run(FILE, ORDER)
+    take = vars(runs)["_take"]
+
+    def end_before_it(directory: Path) -> int | None:
+        with run:
+            work(run)
+        return take(directory)
+
+    monkeypatch.setattr(runs, "_take", end_before_it)
+    assert all_runs() == [(run.directory, run.record)]
+    assert run.record.status == "done"
+    assert runs.read_run(run.directory) == run.record
+
+
 def test_two_processes_never_share_a_run(alive: tuple[subprocess.Popen[str], str]) -> None:
     with open_run(FILE, ORDER) as run:
         assert run.directory.name != alive[1]
