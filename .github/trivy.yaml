@@ -1,0 +1,12 @@
+# Licences of the dependencies that somebody has read. Any other one that Trivy does not know as permissive fails.
+license:
+  ignored:
+    - MPL-2.0 # certifi and hypothesis: it covers their own files, and none of them is changed here
+    - MIT-CMU # pillow
+    - PSF-2.0 # typing_extensions
+    - Python Software Foundation License # matplotlib
+    - MIT AND PSF-2.0 # greenlet
+    - BSD-2-Clause AND Apache-2.0 WITH LLVM-exception # llvmlite
+    - "CUSTOM License: BSD 3-Clause License..." # aeon
+    # torch
+    - Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib
