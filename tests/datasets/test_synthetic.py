@@ -2,6 +2,7 @@
 
 from dataclasses import astuple
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import polars as pl
@@ -32,8 +33,7 @@ def invented(folder: Path, **params: float) -> Store:
 def line(signal: Signal, order: float) -> float:
     """How many times the envelope at that order of the shaft exceeds what surrounds it."""
     assert signal.speed_hz is not None
-    turning: NDArray[np.complex128] = hilbert(signal.samples[0].astype(np.float64))
-    envelope = np.abs(turning)
+    envelope = np.abs(cast("NDArray[np.complex128]", hilbert(signal.samples[0].astype(np.float64))))
     spectrum = np.abs(np.fft.rfft(envelope - envelope.mean()))
     orders = np.fft.rfftfreq(len(envelope), 1 / signal.rate_hz) / signal.speed_hz
     near = np.abs(orders - order) < 0.02 * order
