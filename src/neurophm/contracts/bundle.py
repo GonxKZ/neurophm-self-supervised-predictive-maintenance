@@ -72,6 +72,14 @@ class LifePart(Strict):
     miscoverage: Miscoverage
     reaction_minutes: Positive  # the bound promises nothing once less than this is left
 
+    @model_validator(mode="after")
+    def _reads_a_trajectory(self) -> Self:
+        if len(self.point.bias) != 3:
+            raise ValueError("the head of the remaining life gives three quantiles")
+        if not all(head.relative for head in (self.point, *(member.head for member in self.members))):
+            raise ValueError("the heads of the remaining life read columns relative to the healthy start")
+        return self
+
 
 class Domain(Strict):
     """Checkable facts about the data the model saw. Outside them the answer is `out_of_domain`."""
