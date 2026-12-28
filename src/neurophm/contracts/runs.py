@@ -12,9 +12,10 @@ type Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 class Code(Strict):
-    commit: str
-    dirty: bool
-    lock_sha256: Sha256
+    commit: str | None  # None if the package does not run from its repository
+    dirty: bool  # True if that commit is not all: something was not saved in Git, or there is no commit
+    lock_sha256: Sha256 | None
+    source_sha256: Sha256  # of the modules of the package: the turns of a run never mix two versions of them
 
 
 class Data(Strict):
@@ -27,7 +28,7 @@ class Data(Strict):
 class Environment(Strict):
     python: str
     cpu: str
-    gpu: str | None
+    gpu: str | None  # None if the run did not use it
     torch: str | None
     cuda: str | None
     precision: Literal["float32", "bfloat16"]  # of the networks; signals and SIGReg never go below float32
@@ -37,8 +38,8 @@ class Environment(Strict):
 class Timing(Strict):
     started_at: AwareDatetime
     finished_at: AwareDatetime | None = None
-    wall_s: float = 0.0
-    gpu_s: float = 0.0
+    wall_s: float = 0.0  # of all its turns
+    gpu_s: float = 0.0  # of the turns that used the GPU
     resumed: int = 0
 
 

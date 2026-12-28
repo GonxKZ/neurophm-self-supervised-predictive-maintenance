@@ -1,0 +1,291 @@
+"""What a run leaves on disk, also when it is cut."""
+
+import json
+import signal
+import subprocess
+import sys
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager, suppress
+from pathlib import Path
+
+import pytest
+
+from neurophm import runs
+from neurophm.config import Choice, UserError
+from neurophm.contracts.runs import ExperimentFile, Measure, Recorder
+from neurophm.runs import Run, all_runs, open_run
+
+FILE = ExperimentFile(experiment=Choice(name="two_steps", params={"size": 3}), seeds=(0, 1))
+ORDER = ("neurophm", "experiment", "configs/toy.toml")
+
+
+@pytest.fixture(autouse=True)
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("NEUROPHM_RUNS", str(tmp_path / "runs"))
+    return tmp_path / "runs"
+
+
+def rows(value: float) -> list[Measure]:
+    return [Measure("toy", 0, "bench/a", name, "mae_256", value / k) for k, name in ((1, "toy/1"), (3, "toy/2"))]
+
+
+def work(run: Run) -> None:
+    """Two units. The names are in the opposite order of the alphabet."""
+    for unit, value in (("line/seed-1", 2.5), ("line/seed-0", 1.0)):
+        if not run.finished(unit):
+            run.log(unit, 1, {"loss": value})
+            run.measure(unit, rows(value))
+
+
+@contextmanager
+def cut() -> Generator[Run]:
+    """A run that somebody stops with Ctrl-C at the end of the block."""
+    with suppress(KeyboardInterrupt), open_run(FILE, ORDER) as run:
+        yield run
+        raise KeyboardInterrupt
+
+
+MEASURES = """\
+method,seed,split,bearing,metric,value,labels,draw,setting
+toy,0,bench/a,toy/1,mae_256,1.0,0,0,
+toy,0,bench/a,toy/2,mae_256,0.3333333333333333,0,0,
+toy,0,bench/a,toy/1,mae_256,2.5,0,0,
+toy,0,bench/a,toy/2,mae_256,0.8333333333333334,0,0,
+"""
+
+
+def test_a_finished_run_is_a_folder_of_text(folder: Path) -> None:
+    with open_run(FILE, ORDER) as run:
+        assert isinstance(run, Recorder)
+        assert runs.read_run(run.directory).status == "running"
+        work(run)
+    record = runs.read_run(run.directory)
+    assert run.directory == folder / record.id
+    assert record.id.endswith("-two-steps")
+    assert (record.status, record.command, record.seeds) == ("done", ORDER, (0, 1))
+    assert record.time.finished_at is not None
+    assert record.time.finished_at >= record.time.started_at
+    assert (run.directory / "measures.csv").read_text() == MEASURES
+    lines = [json.loads(line) for line in (run.directory / "metrics.jsonl").read_text().splitlines()]
+    assert lines == [
+        {"unit": "line/seed-1", "step": 1, "loss": 2.5},
+        {"unit": "line/seed-0", "step": 1, "loss": 1.0},
+    ]
+
+
+def test_every_new_run_has_its_own_folder(folder: Path) -> None:
+    directories: set[Path] = set()
+    for _ in range(3):
+        with open_run(FILE, ORDER) as run:
+            work(run)
+        directories.add(run.directory)
+    assert len(directories) == 3  # a finished run is never touched again, even within the same second
+    assert {(directory / "measures.csv").read_text() for directory in directories} == {MEASURES}
+
+
+def test_a_run_that_is_repeated_after_its_turn_goes_on_where_it_was() -> None:
+    short = FILE.model_copy(update={"minutes": 1e-9})
+    with open_run(short, ORDER) as first:
+        first.measure("line/seed-1", rows(2.5))
+        assert first.time_is_up()
+    assert runs.read_run(first.directory).status == "interrupted"
+    assert runs.read_run(first.directory).time.finished_at is None
+    with open_run(short, ORDER) as second:
+        assert second.directory == first.directory
+        assert second.finished("line/seed-1")
+        assert not second.finished("line/seed-0")
+        work(second)
+    record = runs.read_run(second.directory)
+    assert record.status == "done"
+    assert record.time.resumed == 1
+    assert (second.directory / "measures.csv").read_text() == MEASURES
+
+
+def test_without_a_turn_the_time_is_never_up() -> None:
+    with open_run(FILE, ORDER) as run:
+        assert not run.time_is_up()
+
+
+@pytest.mark.parametrize(
+    ("error", "status"), [(KeyboardInterrupt, "interrupted"), (UserError, "failed"), (ZeroDivisionError, "failed")]
+)
+def test_a_run_that_does_not_reach_its_end_says_how_it_stopped_and_can_go_on(
+    error: type[BaseException], status: str
+) -> None:
+    def stop() -> None:
+        with open_run(FILE, ORDER) as run:
+            run.measure("line/seed-1", rows(2.5))
+            raise error
+
+    with pytest.raises(error):
+        stop()
+    (_, record), *others = all_runs()
+    assert record is not None
+    assert (record.status, others) == (status, [])
+    with open_run(FILE, ORDER) as run:
+        assert run.finished("line/seed-1")
+
+
+def test_another_configuration_or_another_code_starts_another_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    with cut() as before:
+        pass
+    with open_run(FILE.model_copy(update={"seeds": (0,)}), ORDER) as other:
+        assert other.directory != before.directory
+    monkeypatch.setattr(runs, "_fingerprint_of_the_code", lambda: "f" * 64)
+    with open_run(FILE, ORDER) as changed:
+        assert changed.directory != before.directory
+
+
+LONG = """
+import sys, time
+from neurophm.contracts.runs import ExperimentFile, Measure
+from neurophm.runs import open_run
+with open_run(ExperimentFile.model_validate_json(sys.argv[1]), sys.argv[2:]) as run:
+    bearings = {"toy/1": 2.5, "toy/2": 2.5 / 3}
+    run.measure("line/seed-1", [Measure("toy", 0, "bench/a", name, "mae_256", bearings[name]) for name in bearings])
+    run.log("line/seed-0", 1, {"loss": 7.0})
+    print(run.directory.name, flush=True)
+    time.sleep(600)
+"""
+
+
+@pytest.fixture
+def alive() -> Iterator[tuple[subprocess.Popen[str], str]]:
+    """Another process in the middle of a run."""
+    order = [sys.executable, "-c", LONG, FILE.model_dump_json(), *ORDER]
+    process = subprocess.Popen(order, stdout=subprocess.PIPE, text=True)
+    assert process.stdout is not None
+    yield process, process.stdout.readline().strip()
+    process.kill()
+    process.wait()
+    process.stdout.close()
+
+
+def test_a_process_that_dies_leaves_a_run_that_can_go_on(alive: tuple[subprocess.Popen[str], str]) -> None:
+    process, name = alive
+    assert [(directory.name, record and record.status) for directory, record in all_runs()] == [(name, "running")]
+    process.send_signal(signal.SIGKILL)
+    process.wait()
+    assert [(directory.name, record and record.status) for directory, record in all_runs()] == [(name, "interrupted")]
+    with open_run(FILE, ORDER) as run:
+        assert run.directory.name == name
+        work(run)
+    assert (run.directory / "measures.csv").read_text() == MEASURES
+    lines = [json.loads(line) for line in (run.directory / "metrics.jsonl").read_text().splitlines()]
+    assert lines == [{"unit": "line/seed-0", "step": 1, "loss": 1.0}]  # the step was repeated, and the last one counts
+
+
+def test_two_processes_never_share_a_run(alive: tuple[subprocess.Popen[str], str]) -> None:
+    with open_run(FILE, ORDER) as run:
+        assert run.directory.name != alive[1]
+
+
+def test_a_unit_is_written_whole_or_not_at_all() -> None:
+    def broken() -> Iterator[Measure]:
+        yield rows(1.0)[0]
+        raise ZeroDivisionError
+
+    with open_run(FILE, ORDER) as run:
+        with pytest.raises(ZeroDivisionError):
+            run.measure("line/seed-0", broken())
+        assert not run.finished("line/seed-0")
+        run.measure("line/seed-0", [])  # a unit may only prepare something for the next one
+        assert run.finished("line/seed-0")
+        with pytest.raises(ValueError, match="line/seed-0 was already finished"):
+            run.measure("line/seed-0", rows(1.0))
+
+
+@pytest.mark.parametrize("name", ["", "../up", "/root", "a//b", "a/../b", "Upper", "a b", "a/"])
+def test_the_name_of_a_unit_cannot_leave_the_folder(name: str) -> None:
+    with open_run(FILE, ORDER) as run, pytest.raises(ValueError, match="invalid unit name"):
+        run.measure(name, [])
+
+
+def test_the_data_cannot_change_in_the_middle_of_a_run() -> None:
+    with cut() as run:
+        run.uses("ims", "a" * 64)
+        run.uses("ims", "a" * 64)
+    assert runs.read_run(run.directory).data.inputs == {"ims": "a" * 64}
+    with open_run(FILE, ORDER) as again, pytest.raises(UserError, match=r"ims has changed since .* started"):
+        again.uses("ims", "b" * 64)
+
+
+def test_an_artifact_is_a_file_of_the_run_with_its_fingerprint(tmp_path: Path) -> None:
+    with open_run(FILE, ORDER) as run:
+        inside = run.directory / "model" / "abc"
+        inside.parent.mkdir()
+        inside.write_bytes(b"abc")
+        run.artifact(inside)
+        (tmp_path / "outside").write_bytes(b"abc")
+        with pytest.raises(ValueError, match="outside is not in the folder of the run"):
+            run.artifact(tmp_path / "outside")
+    assert runs.read_run(run.directory).artifacts == {
+        "model/abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+
+
+def test_a_line_that_a_cut_left_half_way_does_not_spoil_the_next_one() -> None:
+    with cut() as run:
+        run.log("line/seed-0", 1, {"loss": 3.0})
+        run.log("line/seed-0", 2, {"loss": float("nan")})
+    metrics = run.directory / "metrics.jsonl"
+    with metrics.open("a") as file:
+        file.write('{"unit": "line/se')
+    with open_run(FILE, ORDER) as again:
+        again.log("line/seed-0", 3, {"loss": 1.0})
+    assert [json.loads(line) for line in metrics.read_text().splitlines()] == [
+        {"unit": "line/seed-0", "step": 1, "loss": 3.0},
+        {"unit": "line/seed-0", "step": 2, "loss": None},  # JSON has no NaN
+        {"unit": "line/seed-0", "step": 3, "loss": 1.0},
+    ]
+
+
+def test_a_run_knows_the_code_the_data_and_the_machine() -> None:
+    with open_run(FILE, ORDER) as run:
+        pass
+    record = runs.read_run(run.directory)
+    root = Path(__file__).parents[2]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()  # noqa: S607
+    assert record.code.commit == head
+    assert record.code.lock_sha256 == runs.sha256_of(root / "uv.lock")
+    assert record.data.splits_sha256 == runs.sha256_of(root / "protocol" / "splits.toml")
+    assert record.data.signal_version == runs.signal_version()
+    assert record.environment.python == ".".join(map(str, sys.version_info[:3]))
+    assert record.environment.cpu
+    assert (record.environment.gpu, record.environment.precision) == (None, "float32")
+    assert record.memory.rss_peak_mib > 10
+
+
+def test_an_installed_package_has_no_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    package = tmp_path / "site-packages" / "neurophm"
+    package.mkdir(parents=True)
+    (package / "a.py").write_text("one = 1\n")
+    monkeypatch.setattr(runs, "_PACKAGE", package)
+    with cut() as run:
+        pass
+    code = runs.read_run(run.directory).code
+    assert (code.commit, code.dirty, code.lock_sha256) == (None, True, None)
+    (package / "a.py").write_text("one = 2\n")
+    with open_run(FILE, ORDER) as other:
+        assert other.directory != run.directory  # what was measured with the old code is not mixed with the new
+
+
+def test_no_file_mentions_the_personal_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "someone"))
+    data = str(tmp_path / "someone" / "data")
+    file = FILE.model_copy(update={"experiment": Choice(name="toy", params={"data": data, "other": "/home/data"})})
+    with open_run(file, ("neurophm", "experiment", f"{tmp_path}/someone/toy.toml")) as run:
+        pass
+    assert "someone" not in (run.directory / "run.json").read_text()
+    record = runs.read_run(run.directory)
+    assert record.command[-1] == "~/toy.toml"
+    assert record.config["experiment"] == {"name": "toy", "params": {"data": "~/data", "other": "/home/data"}}
+
+
+def test_a_folder_that_is_not_a_run_is_listed_without_its_record(folder: Path) -> None:
+    (folder / "20260101-000000-old").mkdir(parents=True)
+    (folder / "20260101-000000-old" / "run.json").write_text('{"schema_version": 0}')
+    (folder / "notes").mkdir()
+    assert [(directory.name, record) for directory, record in all_runs()] == [("20260101-000000-old", None)]
+    with open_run(FILE, ORDER) as run:
+        assert run.directory.name != "20260101-000000-old"
