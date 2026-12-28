@@ -5,7 +5,7 @@ import numpy as np
 from neurophm.contracts.health import HealthRule
 from neurophm.health.onset import find_onsets
 from neurophm.health.trajectory import build_trajectory
-from support import first, wearing
+from support import wearing
 
 RULE = HealthRule()
 
@@ -21,7 +21,7 @@ def test_both_definitions_find_where_a_clear_wear_starts() -> None:
 
 
 def test_a_bearing_that_never_leaves_its_level_has_no_exit() -> None:
-    assert find_onsets(first(wearing(life=200, start=120), 100), RULE).last_exit is None
+    assert find_onsets(wearing(life=200, start=120).until(100), RULE).last_exit is None
 
 
 def test_the_onset_is_a_row_of_the_trajectory_made_with_the_same_rule() -> None:
@@ -33,7 +33,7 @@ def test_the_onset_is_a_row_of_the_trajectory_made_with_the_same_rule() -> None:
 
 
 def test_a_life_that_is_too_short_has_no_cut() -> None:
-    assert find_onsets(first(wearing(), 9), RULE).two_segments is None
+    assert find_onsets(wearing().until(9), RULE).two_segments is None
 
 
 def test_a_lost_sensor_does_not_move_the_onset() -> None:

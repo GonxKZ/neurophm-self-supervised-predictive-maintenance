@@ -1,11 +1,16 @@
-"""Bearings made of numbers, without signals: enough for everything that reads histories and trajectories."""
+"""Bearings made of numbers, and small converted datasets whose tables of features are written by hand."""
 
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
+import polars as pl
 
+from neurophm.contracts.datasets import RecordRow
 from neurophm.contracts.health import HealthRule
 from neurophm.contracts.trajectories import Case, Ending, History
+from neurophm.datasets._store import Store, StoreWriter
 from neurophm.health.onset import find_onsets
 from neurophm.health.trajectory import build_trajectory
 
@@ -21,21 +26,61 @@ def wearing(name: str = "toy/0", life: int = 100, start: int = 52, every: float 
     return History(name, "a", minutes, rms, np.log10(rms).astype(np.float32), ("h", "v"))
 
 
-def first(history: History, records: int) -> History:
-    """What was known of that bearing after so many records."""
-    speed = None if history.speed_hz is None else history.speed_hz[:records]
-    return replace(
-        history,
-        minutes=history.minutes[:records],
-        rms=history.rms[:records],
-        inputs=history.inputs[:records],
-        speed_hz=speed,
-    )
-
-
 def case(name: str = "toy/0", life: int = 100, start: int = 52, rule: HealthRule | None = None) -> Case:
     """The same bearing, stopped by its failure."""
     rule = rule or HealthRule()
     past = wearing(name, life, start)
     ending = Ending(float(past.minutes[-1]), failed=True)
     return Case(build_trajectory(past, rule), ending, find_onsets(past, rule))
+
+
+ROW = RecordRow(
+    trial="1",
+    bearing="toy/1",
+    condition="slow",
+    index=0,
+    minute=0.0,
+    row=0,
+    samples=1,
+    columns=(0, 1),
+    channels=("h", "v"),
+    rate_hz=1000.0,
+    unit="g",
+    speed_hz=None,
+    load_n=None,
+    valid=True,
+    reason=None,
+    damaged=None,
+    outer_race=None,
+    inner_race=None,
+    ball=None,
+    cage=None,
+    remaining_minutes=None,
+    failed=None,
+    sha1="0" * 40,
+)
+
+
+def life(bearing: str, records: int, *, failed: bool = True) -> list[RecordRow]:
+    """One record a minute until the bearing is stopped."""
+    row = replace(ROW, bearing=f"toy/{bearing}", trial=bearing, failed=failed)
+    return [
+        replace(row, index=k, row=k, minute=float(k), remaining_minutes=float(records - 1 - k)) for k in range(records)
+    ]
+
+
+def store_of(folder: Path, trials: Mapping[str, Sequence[RecordRow]]) -> Store:
+    writer = StoreWriter("toy", folder)
+    for name, rows in trials.items():
+        writer.trial(name, np.zeros((max(row.row for row in rows) + 1, 1, 2), dtype=np.float32), rows)
+    return writer.close()
+
+
+def values_of(store: Store, values: Mapping[tuple[int, str], Mapping[str, float]]) -> pl.DataFrame:
+    """A table of features with the values of each record and channel, the same for every bearing."""
+    keys = store.table.select("bearing", "index", pl.col("channels").alias("channel")).explode("channel")
+    rows = [
+        {"bearing": bearing, "index": index, "channel": channel, **values[index, channel]}
+        for bearing, index, channel in keys.iter_rows()
+    ]
+    return pl.DataFrame(rows)

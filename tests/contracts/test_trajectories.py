@@ -45,6 +45,15 @@ def test_columns_of_another_length_are_rejected(wrong: dict[str, object]) -> Non
         replace(wearing(), **wrong)
 
 
+def test_the_past_of_a_history_keeps_every_column_of_its_records() -> None:
+    whole = replace(wearing(), speed_hz=np.arange(100.0))
+    past = whole.until(3)
+    for kept, column in ((past.minutes, whole.minutes), (past.rms, whole.rms), (past.inputs, whole.inputs)):
+        np.testing.assert_array_equal(kept, column[:3])
+    np.testing.assert_array_equal(past.speed_hz, [0, 1, 2])
+    assert wearing().until(3).speed_hz is None
+
+
 def test_the_past_of_a_trajectory_does_not_know_about_a_later_alarm() -> None:
     whole = case().trajectory
     assert whole.alarm is not None

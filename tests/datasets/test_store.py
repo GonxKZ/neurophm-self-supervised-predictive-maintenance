@@ -7,35 +7,12 @@ import numpy as np
 import polars as pl
 import pytest
 
+import support
 from neurophm.config import UserError
 from neurophm.contracts.datasets import RecordRow, RecordSink
 from neurophm.datasets._store import Store, StoreWriter
 
-ROW = RecordRow(
-    trial="1",
-    bearing="toy/1-1",
-    condition="slow",
-    index=0,
-    minute=0.0,
-    row=0,
-    samples=4,
-    columns=(0,),
-    channels=("x",),
-    rate_hz=1000.0,
-    unit="g",
-    speed_hz=30.0,
-    load_n=None,
-    valid=True,
-    reason=None,
-    damaged=None,
-    outer_race=None,
-    inner_race=None,
-    ball=None,
-    cage=None,
-    remaining_minutes=None,
-    failed=None,
-    sha1="0" * 40,
-)
+ROW = replace(support.ROW, bearing="toy/1-1", samples=4, columns=(0,), channels=("x",), speed_hz=30.0)
 
 
 def shared_trial() -> tuple[np.ndarray, list[RecordRow]]:

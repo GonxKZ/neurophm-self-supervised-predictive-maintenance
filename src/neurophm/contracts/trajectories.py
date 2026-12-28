@@ -31,6 +31,13 @@ class History:
             if not after > before:
                 raise ValueError(f"{self.bearing}: the minutes of its records do not grow: {before} and then {after}")
 
+    def until(self, records: int) -> Self:
+        """The same bearing as it was known after so many records."""
+        speed = None if self.speed_hz is None else self.speed_hz[:records]
+        return replace(
+            self, minutes=self.minutes[:records], rms=self.rms[:records], inputs=self.inputs[:records], speed_hz=speed
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class Trajectory:

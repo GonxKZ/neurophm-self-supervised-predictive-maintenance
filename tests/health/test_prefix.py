@@ -22,7 +22,6 @@ from neurophm.health.clock import running_minutes
 from neurophm.health.features import level_features
 from neurophm.health.trajectory import build_trajectory, level_of, present, rows_of
 from neurophm.life.rms_line import Line
-from support import first
 
 NAN = float("nan")
 LINE = Line(slope=-2.0, offset=5.0, deviation=0.4)
@@ -68,17 +67,17 @@ def compare_alarm(past: History, rule: HealthRule, start: int) -> None:
     """Fails if at some moment the alarm said something else than what the whole history says about that moment."""
     later = fired(past, rule)
     for records in range(start, len(past.minutes) + 1):
-        early = first(past, records)
+        early = past.until(records)
         assert fired(early, rule) == (later if later is not None and later < present(early).sum() else None)
 
 
 def compare_rows(past: History, rule: HealthRule, records: int) -> None:
     """The same with the rows after so many records, what is computed from them and what the line answers."""
     rows = rows_of(past.minutes[present(past)], rule)
-    seen = int(present(first(past, records)).sum())
+    seen = int(present(past.until(records)).sum())
     # The last row may still be waiting for records of its own step
     complete = int(rows[seen - 1]) + (seen == len(rows) or rows[seen] > rows[seen - 1])
-    now, then = (build_trajectory(h, rule).until(complete) for h in (first(past, records), past))
+    now, then = (build_trajectory(h, rule).until(complete) for h in (past.until(records), past))
     np.testing.assert_array_equal(now.minutes, then.minutes)
     np.testing.assert_array_equal(now.level, then.level)
     np.testing.assert_array_equal(now.inputs, then.inputs)
