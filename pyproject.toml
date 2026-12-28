@@ -74,6 +74,7 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.ruff]
+src = ["src", "tests"]
 line-length = 120
 target-version = "py312"
 
@@ -97,7 +98,9 @@ ignore = [
 
 [tool.pyright]
 include = ["src", "tests"]
-extraPaths = ["src"]
+extraPaths = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
@@ -106,6 +109,7 @@ reportUnknownMemberType = false
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
+pythonpath = ["tests"]  # for tests/support.py
 addopts = ["--import-mode=importlib"]
 strict = true
 filterwarnings = ["error"]

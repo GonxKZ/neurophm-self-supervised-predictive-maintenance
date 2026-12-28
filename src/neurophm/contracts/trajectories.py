@@ -3,6 +3,8 @@
 from dataclasses import dataclass, replace
 from typing import Self
 
+import numpy as np
+
 from neurophm.contracts.arrays import Double, Single
 
 
@@ -16,7 +18,18 @@ class History:
     rms: Double  # [records, channels] with the mean removed; NaN where the sensor is missing
     inputs: Single  # [records, columns] indicators or representations; NaN where one could not be computed
     names: tuple[str, ...]  # one per column of `inputs`
-    speed_hz: Double | None = None  # [records]
+    speed_hz: Double | None = None  # [records] NaN where it is not known
+
+    def __post_init__(self) -> None:
+        records = len(self.minutes)
+        speeds = records if self.speed_hz is None else len(self.speed_hz)
+        if self.rms.ndim != 2 or len(self.rms) != records or speeds != records:
+            raise ValueError(f"{self.bearing}: the records do not match")
+        if self.inputs.shape != (records, len(self.names)):
+            raise ValueError(f"{self.bearing}: the columns do not match their names")
+        for before, after in np.stack([self.minutes[:-1], self.minutes[1:]], axis=1):
+            if not after > before:
+                raise ValueError(f"{self.bearing}: the minutes of its records do not grow: {before} and then {after}")
 
 
 @dataclass(frozen=True, slots=True)

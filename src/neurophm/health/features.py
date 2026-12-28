@@ -10,24 +10,33 @@ LEVEL_FEATURES = ("level", "level_slope_5", "level_slope_10", "level_slope_20", 
 
 
 def level_features(trajectory: Trajectory) -> Double:
-    """[rows, 6]. Row k only uses rows up to k. Slopes are per minute; the last column is 0 before the alarm."""
-    known = np.isfinite(trajectory.level)
-    level = np.where(known, trajectory.level, 0.0).sum(axis=1) / known.sum(axis=1)
-    smoothed = np.nanmean(_last(level, 5), axis=1)
+    """[rows, 6]. Row k only uses rows up to k. Slopes are per minute; the last column is 0 before the alarm.
+
+    A row where no sensor has a level does not count, and `level` and `level_max` are NaN until there is one.
+    """
+    level = _mean(trajectory.level)
+    smoothed = _mean(_last(level, 5))
     rows = np.arange(len(level))
     since = np.zeros(len(level)) if trajectory.alarm is None else np.maximum(rows - trajectory.alarm, 0)
     slopes = [_slope(trajectory.minutes, level, length) for length in (5, 10, 20)]
-    return np.stack([smoothed, *slopes, np.maximum.accumulate(smoothed), np.log1p(since)], axis=1)
+    return np.stack([smoothed, *slopes, np.fmax.accumulate(smoothed), np.log1p(since)], axis=1)
 
 
 def _last(values: Double, length: int) -> Double:
     """[rows, length] The last values at each row, with NaN where there were not enough."""
-    return sliding_window_view(np.concatenate([np.full(length - 1, np.nan), values]), length)
+    return sliding_window_view(np.concatenate([np.full(length, np.nan), values]), length)[1:]
+
+
+def _mean(values: Double) -> Double:
+    """[rows] Mean of the values that are known in each row; NaN where there are none."""
+    known = np.isfinite(values)
+    total = np.where(known, values, 0.0).sum(axis=1)
+    return np.divide(total, known.sum(axis=1), out=np.full(len(values), np.nan), where=known.any(axis=1))
 
 
 def _slope(minutes: Double, values: Double, length: int) -> Double:
-    x = _last(minutes, length)
     y = _last(values, length)
-    x = x - np.nanmean(x, axis=1, keepdims=True)
+    x = np.where(np.isfinite(y), _last(minutes, length), np.nan)
+    x = x - _mean(x)[:, None]
     spread = np.nansum(x * x, axis=1)
     return np.divide(np.nansum(x * y, axis=1), spread, out=np.zeros(len(values)), where=spread > 0)
