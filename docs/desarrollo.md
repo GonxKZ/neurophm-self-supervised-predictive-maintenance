@@ -73,7 +73,7 @@ def run(self, recorder: Recorder) -> None:
 |---|---|---|
 | `NEUROPHM_DATA` | carpeta de los conjuntos convertidos | `data/` |
 | `NEUROPHM_RUNS` | carpeta de las ejecuciones | `runs/` |
-| `NEUROPHM_BACKEND` | motor de los cálculos pesados: `python`, o `native` cuando exista el módulo en C++; hoy solo se apunta en `run.json` | `python` |
+| `NEUROPHM_BACKEND` | motor de los cálculos pesados. Por ahora solo hay `python`: `native`, el módulo en C++, está por hacer, y pedirlo es un error | `python` |
 | `ORT_DISABLE_TELEMETRY` | con `1`, ONNX Runtime no informa de su uso | la pone el paquete |
 
 ## Qué hace el CI

@@ -336,6 +336,23 @@ def test_a_run_knows_the_code_the_data_and_the_machine() -> None:
     assert record.memory.rss_peak_mib > 10
 
 
+@pytest.mark.parametrize(
+    ("backend", "message"),
+    [
+        ("native", "NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed"),
+        ("cuda", "NEUROPHM_BACKEND is 'cuda'; it can be python or native"),
+    ],
+)
+def test_an_engine_that_is_not_there_is_never_noted(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, backend: str, message: str
+) -> None:
+    monkeypatch.setenv("NEUROPHM_BACKEND", backend)
+    monkeypatch.setitem(sys.modules, "neurophm_native", None)  # as if it was not installed, wherever this runs
+    with pytest.raises(UserError, match=message):
+        open_run(FILE, ORDER)
+    assert not folder.exists()
+
+
 def test_an_installed_package_has_no_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     package = tmp_path / "site-packages" / "neurophm"
     package.mkdir(parents=True)

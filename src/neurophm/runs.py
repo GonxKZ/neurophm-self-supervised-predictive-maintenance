@@ -26,6 +26,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from contextlib import suppress
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
+from importlib.util import find_spec
 from pathlib import Path
 from types import TracebackType
 from typing import Literal, NamedTuple, Self, cast
@@ -326,6 +327,8 @@ def _environment() -> Environment:
     backend = os.environ.get("NEUROPHM_BACKEND", "python")
     if backend not in ("python", "native"):
         raise UserError(f"NEUROPHM_BACKEND is '{backend}'; it can be python or native")
+    if backend == "native" and find_spec("neurophm_native") is None:
+        raise UserError("NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed")
     try:
         torch = version("torch")
     except PackageNotFoundError:
