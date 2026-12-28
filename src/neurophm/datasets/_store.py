@@ -82,8 +82,8 @@ class Store:
             raise UserError(f"there are no converted files of '{dataset}' in {place}") from None
         except ValidationError as error:
             raise UserError(f"{self.folder / _MANIFEST}: {explain(error)}") from error
-        records = self.folder / _RECORDS
-        if sha256_of(records) != manifest.files[_RECORDS]:
+        records = self._file(_RECORDS)
+        if sha256_of(records) != manifest.files.get(_RECORDS):
             raise UserError(f"{records} has changed since it was converted")
         self.table = pl.read_parquet(records)
         self.sha256 = fingerprint(manifest)
@@ -112,7 +112,7 @@ class Store:
         record = self.table.row(row, named=True)
         trial = record["trial"]
         if trial not in self._matrices:
-            self._matrices[trial] = np.load(self.folder / "signals" / f"{trial}.npy", mmap_mode="r")
+            self._matrices[trial] = np.load(self._file(f"signals/{trial}.npy"), mmap_mode="r")
         stored = self._matrices[trial][record["row"]][: record["samples"]][:, record["columns"]]
         return Signal(
             samples=np.ascontiguousarray(stored.T * self._scales[trial], dtype=np.float32),
@@ -122,6 +122,12 @@ class Store:
             speed_hz=record["speed_hz"],
             load_n=record["load_n"],
         )
+
+    def _file(self, name: str) -> Path:
+        path = self.folder / name
+        if not path.is_file():
+            raise UserError(f"{path} does not exist")
+        return path
 
 
 class StoreWriter:

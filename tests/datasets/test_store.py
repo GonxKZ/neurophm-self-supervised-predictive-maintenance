@@ -73,6 +73,14 @@ def test_missing_data_say_where_they_were_looked_for(tmp_path: Path, monkeypatch
         Store("toy")
 
 
+@pytest.mark.parametrize("name", ["records.parquet", "signals/2_1.npy"])
+def test_a_file_that_somebody_deleted_is_named(tmp_path: Path, name: str) -> None:
+    written(tmp_path)
+    (tmp_path / "toy" / name).unlink()
+    with pytest.raises(UserError, match=rf"/toy/{name} does not exist"):
+        Store("toy", tmp_path).signal(5)
+
+
 def test_a_conversion_that_stops_half_way_cannot_be_read(tmp_path: Path) -> None:
     written(tmp_path)
     writer = StoreWriter("toy", tmp_path)  # the files of before are no longer a whole
