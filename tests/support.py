@@ -57,7 +57,7 @@ ROW = RecordRow(
     cage=None,
     remaining_minutes=None,
     failed=None,
-    sha1="0" * 40,
+    sha256="0" * 64,
 )
 
 

@@ -52,7 +52,7 @@ _COLUMNS = {  # written down because a column where nothing is known has no type
     "cage": pl.Boolean,
     "remaining_minutes": pl.Float64,
     "failed": pl.Boolean,
-    "sha1": pl.String,
+    "sha256": pl.String,
 }
 
 

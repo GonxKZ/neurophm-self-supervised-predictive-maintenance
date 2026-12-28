@@ -113,7 +113,7 @@ class Synthetic:
                 cage=False,
                 remaining_minutes=float(minutes - 1 - k),
                 failed=True,
-                sha1=hashlib.sha1(samples[k].tobytes(), usedforsecurity=False).hexdigest(),
+                sha256=hashlib.sha256(samples[k].tobytes()).hexdigest(),
             )
             for row, k in enumerate(kept)
         ]

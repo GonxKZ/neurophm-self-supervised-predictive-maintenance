@@ -60,7 +60,7 @@ class RecordRow:
     cage: bool | None
     remaining_minutes: float | None  # until the last valid record of the trial; None if the trial is not a life
     failed: bool | None  # False if the trial ended without a failure of this bearing
-    sha1: str  # of the original file: it finds copies on two sides of a split
+    sha256: str  # of the original file: it finds copies on two sides of a split
 
 
 @runtime_checkable

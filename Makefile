@@ -7,9 +7,10 @@ setup:
 check: lint types test
 
 # --no-sync: the environment of `make setup` is used as it is, also if it has the CUDA extra
+# --no-cache: a test that is written before its module keeps an order of imports that is no longer right
 lint:
 	uv run --no-sync ruff format --check .
-	uv run --no-sync ruff check .
+	uv run --no-sync ruff check --no-cache .
 
 types:
 	uv run --no-sync pyright

@@ -3,9 +3,9 @@
 from dataclasses import asdict, fields, replace
 
 import pytest
-from neurophm.signal.definition import WINDOWS, Windows, signal_version
 
 from neurophm.signal import definition
+from neurophm.signal.definition import WINDOWS, Windows, signal_version
 
 
 def test_the_version_is_the_same_every_time() -> None:
