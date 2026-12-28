@@ -1,0 +1,62 @@
+"""A straight line from the level of vibration to log(1 + minutes left): two parameters, and hard to beat."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+
+from neurophm.config import Strict
+from neurophm.contracts.arrays import Double
+from neurophm.contracts.life import LifeEstimator, LifeModel, to_log
+from neurophm.contracts.trajectories import Case, Trajectory
+from neurophm.health.features import level_features
+
+
+class Params(Strict):
+    spread: float = 1.28  # standard deviations between the median and the 0.1 and 0.9 quantiles of a normal
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    slope: float
+    offset: float
+    deviation: float
+
+    def predict(self, trajectory: Trajectory) -> Double:
+        middle = self.offset + self.slope * level_features(trajectory)[:, 0]
+        quantiles = middle[:, None] + self.deviation * np.array([-1.0, 0.0, 1.0])
+        started = len(middle) if trajectory.alarm is None else trajectory.alarm
+        quantiles[:started] = np.nan
+        return quantiles
+
+
+@dataclass(frozen=True, slots=True)
+class LineEstimator:
+    params: Params
+
+    def fit(self, train: Sequence[Case], seed: int) -> LifeModel:
+        xs: list[Double] = []
+        ys: list[Double] = []
+        weights: list[Double] = []
+        for case in train:
+            start = case.trajectory.alarm
+            if start is None or not case.ending.failed:
+                continue
+            x = level_features(case.trajectory)[start:-1, 0]
+            xs.append(x)
+            ys.append(to_log(case.ending.remaining(case.trajectory.minutes))[start:-1])
+            weights.append(np.full(len(x), 1 / max(len(x), 1)))
+        if not xs:
+            raise ValueError("no training bearing failed after an alarm")
+        x, y, w = np.concatenate(xs), np.concatenate(ys), np.concatenate(weights)
+        mx, my = np.average(x, weights=w), np.average(y, weights=w)
+        spread = np.average((x - mx) ** 2, weights=w)
+        slope = float(np.average((x - mx) * (y - my), weights=w) / spread) if spread > 0 else 0.0
+        residual = y - (my + slope * (x - mx))
+        return Line(
+            slope, float(my - slope * mx), self.params.spread * float(np.sqrt(np.average(residual**2, weights=w)))
+        )
+
+
+def build(params: Params) -> LifeEstimator:
+    return LineEstimator(params)
