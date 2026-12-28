@@ -135,13 +135,13 @@ def open_run(file: ExperimentFile, command: Sequence[str]) -> Run:
     """Goes on with the last run of this configuration and this code that did not reach its end, or starts another."""
     new = _describe(file, command)
     for directory, record in reversed(_records()):
-        if record is None or record.status == "done" or _conditions(record) != _conditions(new):
+        if record is None or _conditions(record) != _conditions(new):
             continue
         lock = _take(directory, patience=0.5)  # `all_runs` holds it for a moment
         if lock is None:
             continue
         latest = read_run(directory)
-        if latest.status == "done":  # another process has just finished it
+        if latest.status == "done":
             os.close(lock)
             continue
         _tidy(directory / _METRICS)

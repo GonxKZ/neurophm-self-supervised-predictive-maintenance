@@ -73,6 +73,15 @@ def test_a_finished_run_is_a_folder_of_text(folder: Path) -> None:
     ]
 
 
+def test_the_measures_do_not_depend_on_the_order_of_the_units() -> None:
+    units = [f"{name}/seed-{seed}" for name in ("line", "autoencoder") for seed in (2, 0, 3, 1)]
+    with open_run(FILE, ORDER) as run:
+        for unit in units:
+            run.measure(unit, [Measure(unit, 0, "bench/a", "toy/1", "mae_256", 1.0)])
+    written = [line.split(",")[0] for line in (run.directory / "measures.csv").read_text().splitlines()[1:]]
+    assert written == sorted(units)
+
+
 def test_every_new_run_has_its_own_folder(folder: Path) -> None:
     directories: set[Path] = set()
     for _ in range(3):
