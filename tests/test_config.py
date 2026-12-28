@@ -26,9 +26,10 @@ def test_a_valid_file_gives_a_typed_object(tmp_path: Path) -> None:
         ("seeds = [0]\nsteps = 3\n[experiment]\nname = 'demo'\n", r"experiment\.toml: steps: Extra inputs"),
         ("seeds = []\n[experiment]\nname = 'demo'\n", r"experiment\.toml: seeds: Tuple should have at least 1 item"),
         ("seeds = [0]\n[experiment]\nname = 'De mo'\n", r"experiment\.toml: experiment\.name: String should match"),
+        ("seeds = [0]\n[experiment]\nname = 'demo'\nparams.a = nan\n", r"params\.a\S*: Input should be a finite"),
         ("seeds = [0]\nminutes = = 3\n", r"experiment\.toml: Invalid value \(at line 2, column 11\)"),
     ],
-    ids=["unknown key", "value out of range", "nested value", "not TOML"],
+    ids=["unknown key", "value out of range", "nested value", "not a number", "not TOML"],
 )
 def test_a_wrong_file_says_what_is_wrong_and_where(tmp_path: Path, text: str, message: str) -> None:
     with pytest.raises(UserError, match=message):

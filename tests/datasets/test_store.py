@@ -81,6 +81,24 @@ def test_a_file_that_somebody_deleted_is_named(tmp_path: Path, name: str) -> Non
         Store("toy", tmp_path).signal(5)
 
 
+class Payload:
+    """An object that creates a file when pickle reads it."""
+
+    def __init__(self, mark: Path) -> None:
+        self.mark = mark
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return Path.touch, (self.mark,)
+
+
+def test_a_matrix_that_carries_code_does_not_run_it(tmp_path: Path) -> None:
+    written(tmp_path)
+    np.save(tmp_path / "toy" / "signals" / "2_1.npy", np.array([Payload(tmp_path / "it-ran")]), allow_pickle=True)
+    with pytest.raises(ValueError, match="Python objects"):
+        Store("toy", tmp_path).signal(5)
+    assert not (tmp_path / "it-ran").exists()
+
+
 def test_a_conversion_that_stops_half_way_cannot_be_read(tmp_path: Path) -> None:
     written(tmp_path)
     writer = StoreWriter("toy", tmp_path)  # the files of before are no longer a whole

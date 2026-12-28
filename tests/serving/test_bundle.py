@@ -151,6 +151,18 @@ def test_a_manifest_that_does_not_follow_the_contract_is_explained(folder: Path)
         Bundle.load(folder)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_a_model_has_no_number_that_is_not_finite(folder: Path, value: float) -> None:
+    def spoil(manifest: dict[str, object]) -> None:
+        life = manifest["life"]
+        assert isinstance(life, dict)
+        life["point"]["bias"][1] = value
+
+    change(folder, "manifest.json", spoil, sign=False)
+    with pytest.raises(UserError, match=r"manifest.json: life.point.bias.1: Input should be a finite number"):
+        Bundle.load(folder)
+
+
 @pytest.mark.parametrize("name", ["../history.json", "/etc/hostname", "a/../../b"])
 def test_a_manifest_cannot_name_a_file_outside_its_folder(folder: Path, name: str) -> None:
     change(folder, "manifest.json", lambda manifest: manifest.update(files={name: "0" * 64}), sign=False)
