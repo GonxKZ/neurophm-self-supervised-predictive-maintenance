@@ -19,7 +19,7 @@ import platform
 import re
 import resource
 import shutil
-import subprocess  # nosec B404 - only runs git, with fixed arguments
+import subprocess  # nosec B404 # only runs git, with fixed arguments
 import sys
 import time
 from collections.abc import Iterable, Mapping, Sequence

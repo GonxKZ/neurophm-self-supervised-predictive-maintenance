@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/GonxKZ/neurophm-self-supervised-predictive-maintenance/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GonxKZ/neurophm-self-supervised-predictive-maintenance/actions/workflows/ci.yml)
 
-Un rodamiento gastado golpea en cada vuelta, y esos golpes se ven en la vibración de la máquina. NeuroPHM lee registros de un acelerómetro y contesta a cuatro preguntas: si el rodamiento se ha apartado de su nivel sano, qué pieza está dañada, cuánto tiempo queda hasta que falle y cuánto hay que fiarse de cada respuesta.
+Un rodamiento gastado golpea en cada vuelta, y esos golpes se ven en la vibración de la máquina. NeuroPHM lee registros de un acelerómetro para contestar a cuatro preguntas: si el rodamiento se ha apartado de su nivel sano, qué pieza está dañada, cuánto tiempo queda hasta que falle y cuánto hay que fiarse de cada respuesta.
 
 El proyecto es también un experimento. Hay mucha vibración grabada y muy pocos rodamientos llevados hasta el fallo, así que quiere medir cuánto ayuda aprender primero de señales sin etiquetar cuando solo se ha visto fallar a unos pocos.
 

@@ -24,6 +24,8 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - run: make setup
       - run: make demo
+      - run: uv run neurophm runs
+      - run: uv run neurophm components networks
       - name: Install the wheel with only what the service needs
         run: |
           uv build --wheel --out-dir "$RUNNER_TEMP"
