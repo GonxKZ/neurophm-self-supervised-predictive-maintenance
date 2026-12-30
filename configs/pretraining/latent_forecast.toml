@@ -1,0 +1,11 @@
+# Predict the representation of a later record (inspired by JEPA)
+seeds = [0, 1, 2, 3, 4]
+minutes = 20 # of each turn; the same order goes on with the next one
+
+[experiment]
+name = "record_pretraining" # with the bearings of [pretraining] in protocol/splits.toml
+
+[experiment.params]
+objective = { name = "latent_forecast", params = { target = "shared", weight = 0.05 } }
+network = { name = "patch_transformer", params = { patch = 64, width = 128, depth = 4 } }
+plan = { steps = 5000, batch = 256 }

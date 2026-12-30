@@ -1,0 +1,11 @@
+# Rebuild 15 % of the patches, in runs of three, seeing the rest of the sequence
+seeds = [0, 1, 2, 3, 4]
+minutes = 20 # of each turn; the same order goes on with the next one
+
+[experiment]
+name = "record_pretraining" # with the bearings of [pretraining] in protocol/splits.toml
+
+[experiment.params]
+objective = { name = "masked_modelling", params = { hidden = 0.15, span = 3 } }
+network = { name = "patch_transformer", params = { patch = 64, width = 128, depth = 4 } }
+plan = { steps = 5000, batch = 256 }

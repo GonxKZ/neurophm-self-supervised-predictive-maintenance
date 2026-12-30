@@ -1,0 +1,11 @@
+# Rebuild 70 % of the patches from the others
+seeds = [0, 1, 2, 3, 4]
+minutes = 20 # of each turn; the same order goes on with the next one
+
+[experiment]
+name = "record_pretraining" # with the bearings of [pretraining] in protocol/splits.toml
+
+[experiment.params]
+objective = { name = "masked_autoencoder", params = { hidden = 0.7 } }
+network = { name = "patch_transformer", params = { patch = 64, width = 128, depth = 4 } }
+plan = { steps = 5000, batch = 256 }
