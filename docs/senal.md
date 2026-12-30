@@ -28,7 +28,7 @@ $$A_k = \frac{4}{N}\left|\sum_n x_n\,w_n\,e^{-2\pi i k n/N}\right|$$
 
 $$P_k = \frac{2}{f\sum_n w_n^2}\;\overline{|X_k|^2}$$
 
-Promediar calma el ruido, a cambio de detalle: cada valor abarca unos 25 Hz. Sirve para ver en qué zona del espectro está la energía, y de él salen las bandas, el centro y la planitud. No sirve para buscar una avería, porque sus líneas son mucho más finas.
+Promediar calma el ruido, a cambio de detalle: solo hay un valor cada 20 o 25 Hz. Sirve para ver en qué zona del espectro está la energía, y de él salen las bandas, el centro y la planitud. No sirve para buscar una avería, porque sus líneas son mucho más finas.
 
 ### Espectro en el tiempo y curtosis espectral
 
@@ -106,7 +106,7 @@ La pieza señalada es la de la línea más alta. Los nombres de las columnas son
 
 ### Cuánto acierta
 
-Con grabaciones en las que se sabe qué pieza está rota, la línea más alta señala esa pieza en:
+Donde se sabe qué pieza está rota, la línea más alta la señala en:
 
 | Conjunto | Pista exterior | Pista interior | Bola |
 | --- | ---: | ---: | ---: |
@@ -114,7 +114,7 @@ Con grabaciones en las que se sabe qué pieza está rota, la línea más alta se
 | XJTU-SY, registros | 80 de 80 | 30 de 30 | — |
 | IMS, registros | 20 de 20 | 9 de 10 | — |
 
-HUST son grabaciones de rodamientos con un daño hecho a propósito. Falla en una, `O800`: dice pista interior y es la exterior. En XJTU-SY y en IMS el daño lo hizo el uso, y se miran diez registros del final de cada rodamiento.
+HUST son grabaciones de rodamientos con un daño hecho a propósito, y aquí cuentan las 42 que tienen una sola pieza dañada. Falla en una, `O800`: dice pista interior y es la exterior. En XJTU-SY y en IMS el daño lo hizo el uso, y se miran diez registros del final de cada rodamiento.
 
 Lo que esta regla no sabe hacer:
 
@@ -125,7 +125,7 @@ Lo que esta regla no sabe hacer:
 
 ## Qué ayuda a ver una avería y qué la tapa
 
-Se ha buscado la línea de la pista dañada en 14 rodamientos (los once de XJTU-SY con daño en una pista y tres de IMS), en diez registros del principio y diez del final, de ocho maneras. Las dos columnas del centro son cuántas veces supera la línea a sus alrededores, la mediana de los catorce. La última cuenta en cuántos la mediana del final queda por encima de los diez registros del principio.
+Se ha buscado la línea de la pista dañada en 14 rodamientos (los once de XJTU-SY con daño en una pista y tres de IMS), en diez registros del principio y diez del final, de ocho maneras. En IMS, el principio es a partir del registro 200, porque los ensayos empiezan con horas de ajustes. Las dos columnas del centro son cuántas veces supera la línea a sus alrededores, la mediana de los catorce. La última cuenta en cuántos la mediana del final queda por encima de los diez registros del principio.
 
 | Dónde se busca la línea | Al principio | Al final | Rodamientos en los que el final supera a todo el principio |
 | --- | ---: | ---: | ---: |
@@ -139,7 +139,7 @@ Se ha buscado la línea de la pista dañada en 14 rodamientos (los once de XJTU-
 | Espectro del registro, sin envolvente | 6,3 | 36,1 | 12 de 14 |
 
 - **La envolvente de toda la banda** es la que más separa el final del principio. El único rodamiento que se le escapa es el 3_5 de XJTU-SY, que ya tenía la línea alta en los primeros minutos.
-- **Quedarse con una banda no ayuda.** La grave se acerca y la aguda casi pierde la línea. Además, la mejor cambia de una máquina a otra: en XJTU-SY es la grave, y en dos de los tres rodamientos de IMS, la de en medio.
+- **Ninguna banda sirve para las dos máquinas.** En XJTU-SY, la grave supera a toda la banda en siete de los once rodamientos, como mucho en un tercio, y la aguda casi pierde la línea. En los tres de IMS, la grave se queda entre la mitad y dos tercios, y la mejor es otra. De antemano no se sabe cuál toca.
 - **Quitar ruido tapa la avería.** Los golpes son cortos y pequeños, igual que el ruido, y la limpieza por wavelets se lleva más de un tercio de la línea. El filtro de Hampel apenas la toca en XJTU-SY, pero en el segundo ensayo de IMS la baja de 21 a 13.
 - **Cortar el registro es lo que más la tapa.** Con la cuarta parte, la línea final se queda en 2,6, y en seis de los catorce rodamientos ya no se distingue de su principio.
 - **Sin envolvente** la línea sale más alta en XJTU-SY, donde el daño es tan grande que se nota en la propia vibración, no solo en cómo suena. Pero ya era alta al principio, y en IMS casi no crece: en el segundo ensayo pasa de 3,5 a 4,6, y en la envolvente, de 1,9 a 21.
@@ -174,8 +174,8 @@ Multiplicar la señal por un número solo cambia `rms`. Cambiar los canales de o
 | `non_finite` | una muestra no es un número, o es infinita | no |
 | `flat_channel` | un canal tiene menos de 16 valores distintos: un cable suelto, o un sensor cuya última cifra parpadea con la máquina parada | no |
 | `short` | hay menos de 2560 muestras, o duran menos de 0,1 s | no |
-| `saturated` | el valor más alto, o el más bajo, sale al menos tres veces más que el que le sigue: lo que pasaba del límite del sensor se guardó como ese límite | sí, con el aviso |
-| `isolated_peaks` | una muestra se separa ocho veces el RMS de la mediana de las once de su alrededor, y las otras diez no llegan a la cuarta parte. Un golpe hace sonar la estructura y no viene solo; una interferencia eléctrica, sí | sí, con el aviso |
+| `saturated` | el valor más alto, o el más bajo, sale al menos el triple de veces que el que le sigue: lo que pasaba del límite del sensor se guardó como ese límite | sí, con el aviso |
+| `isolated_peaks` | una muestra se separa más de ocho veces el RMS de la mediana de las once de su alrededor, y las otras diez no llegan a la cuarta parte. Un golpe hace sonar la estructura y no viene solo; una interferencia eléctrica, sí | sí, con el aviso |
 
 Un canal malo no estropea a los demás: solo se quedan vacías sus columnas.
 
@@ -214,4 +214,4 @@ Cada cifra es la parte del tiempo de la cadena entera que se lleva la operación
 
 La entropía tarda entre el doble y veinte veces lo que todo lo demás junto, y ninguna otra operación de la cadena llega a la octava parte. Es la única que merece la pena llevar a C++. El trabajo está en contar parejas, y eso lo hace una sola función, `match_counts`, para que otro motor pueda ocupar su sitio sin tocar nada más. De momento solo existe el de Python. Fuera de la cadena, lo más caro es el escalograma.
 
-Para repetir las medidas hacen falta los registros de los tres conjuntos en matrices de NumPy y las grabaciones de HUST; la ayuda del guion dice cómo. Las tablas de esta página salen de los dos archivos de `results/profile/`, y una prueba comprueba que coinciden.
+Para repetir las medidas hacen falta los registros de los tres conjuntos en matrices de NumPy y las grabaciones de HUST. Las primeras líneas del guion dicen cómo se llama cada archivo. Las tablas de esta página salen de los dos archivos de `results/profile/`, y una prueba comprueba que coinciden.

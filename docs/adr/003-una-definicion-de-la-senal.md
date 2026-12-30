@@ -32,6 +32,6 @@ Pasa con facilidad. La misma llamada a una biblioteca da otro resultado si cambi
 
 - **Otra versión para la GPU.** Los indicadores se calculan una vez y se guardan, así que no la usaría nadie.
 - **Una huella por transformada.** Afinaría más qué tabla sigue valiendo, a cambio de tener que saber de qué depende cada columna.
-- **Elegir la banda de la envolvente con el curtograma,** que busca la banda más impulsiva de cada registro. La banda cambiaría de un registro a otro, y la línea de hoy no se podría comparar con la de la semana pasada. Tampoco hace falta elegir: [`senal.md`](../senal.md) compara tres bandas fijas con toda la banda, y gana toda.
+- **Elegir la banda de la envolvente con el curtograma,** que busca la banda más impulsiva de cada registro. La banda cambiaría de un registro a otro, y la línea de hoy no se podría comparar con la de la semana pasada. Tampoco hace falta elegir: [`senal.md`](../senal.md) compara tres bandas fijas con toda la banda, y ninguna la supera en las dos máquinas.
 - **Limpiar la señal antes de medir.** Se llevaría parte de la avería; [`senal.md`](../senal.md) dice cuánta.
 - **Exigir que las líneas de las dos pistas sumen el número de bolas.** Es cierto con cualquier ángulo de contacto, pero solo si se conoce el giro exacto, y en IMS casi nunca se ve en la señal. Al probarlo no cambió ningún acierto en HUST, en XJTU-SY ni en IMS, así que solo añadía una condición.
