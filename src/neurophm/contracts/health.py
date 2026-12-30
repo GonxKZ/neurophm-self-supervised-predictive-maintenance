@@ -17,7 +17,7 @@ class HealthRule(Strict):
     skip_minutes: Annotated[float, Field(ge=0)] = 0.0  # warm-up at another speed, before the healthy start
     healthy_minutes: Positive = 15.0  # length of the healthy start, in running time
     least_records: Count = 15  # and never fewer records than this
-    smoothing: Count = 5
+    smoothing: Annotated[int, Field(ge=1, le=1000)] = 5
     ratio: Ratio = 1.5
     consecutive: Count = 5
     stable_ratio: Ratio = 2.0  # a healthy start whose level moves more than this is not a valid reference

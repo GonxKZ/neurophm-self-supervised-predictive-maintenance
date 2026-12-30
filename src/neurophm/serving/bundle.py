@@ -9,12 +9,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import Self, cast
+from typing import Annotated, Self, cast
 
 import numpy as np
-from pydantic import AwareDatetime, BaseModel, JsonValue, ValidationError
+from pydantic import AwareDatetime, BaseModel, Field, JsonValue, model_validator
 
-from neurophm.config import Strict, UserError, explain
+from neurophm.config import Strict, UserError, explaining, read_json
 from neurophm.contracts.assessment import Assessment, QualityReport
 from neurophm.contracts.bundle import Manifest
 from neurophm.contracts.runs import Sha256
@@ -36,15 +36,16 @@ class Bundle:
     @classmethod
     def load(cls, folder: Path) -> Self:
         """Checks every SHA-256 and the self-test."""
-        manifest = _read(folder / _MANIFEST, Manifest)
+        manifest = read_json(folder / _MANIFEST, Manifest)
         if manifest.signal_version != signal_version():
             raise UserError(f"{folder} was made with another definition of the signal")
         for name, sha256 in manifest.files.items():
             path = _inside(folder, name)
-            if not path.is_file():
-                raise UserError(f"{path} does not exist")
-            if sha256_of(path) != sha256:
-                raise UserError(f"{path} is not the file that was exported")
+            with explaining(path):
+                if not path.is_file():
+                    raise UserError(f"{path} does not exist")
+                if sha256_of(path) != sha256:
+                    raise UserError(f"{path} is not the file that was exported")
         for name in (manifest.self_test.history, manifest.self_test.expected):
             if name not in manifest.files:
                 raise UserError(f"{folder / _MANIFEST} does not list {name}")
@@ -52,10 +53,12 @@ class Bundle:
             if getattr(manifest, part) is not None:
                 raise UserError(f"{folder}: this version cannot use its part '{part}'")
         bundle = cls(manifest, folder)
-        found = _read(folder / manifest.self_test.history, Example).answer(bundle)
-        expected = _read(folder / manifest.self_test.expected, Assessment)
-        for difference in _differences(_comparable(found), _comparable(expected)):
-            raise UserError(f"the self-test of {folder}: {difference}")
+        example = read_json(folder / manifest.self_test.history, Example)
+        expected = read_json(folder / manifest.self_test.expected, Assessment)
+        # A model whose numbers overflow gives an answer that the contract rejects, and that is what has to be told
+        with explaining(f"the self-test of {folder / _MANIFEST}"), np.errstate(over="ignore", invalid="ignore"):
+            for difference in _differences(_comparable(example.answer(bundle)), _comparable(expected)):
+                raise UserError(f"the self-test of {folder}: {difference}")
         return bundle
 
 
@@ -68,11 +71,21 @@ class Example(Strict):
     acquired_at: tuple[AwareDatetime, ...]
     bearing: str
     condition: str
-    minutes: tuple[float, ...]
+    minutes: Annotated[tuple[float, ...], Field(min_length=1)]
     rms: tuple[_Numbers, ...]
     names: tuple[str, ...]
     inputs: tuple[_Numbers, ...]
     speed_hz: _Numbers | None
+
+    @model_validator(mode="after")
+    def _is_a_history(self) -> Self:
+        for name, rows in (("rms", self.rms), ("inputs", self.inputs)):
+            if len({len(row) for row in rows}) > 1:
+                raise ValueError(f"'{name}' has rows of different lengths")
+        if len(self.acquired_at) != len(self.minutes):
+            raise ValueError(f"{len(self.acquired_at)} times for {len(self.minutes)} records")
+        self.history()  # it checks the rest
+        return self
 
     @classmethod
     def of(
@@ -99,13 +112,12 @@ class Example(Strict):
         )
 
     def history(self) -> History:
-        records = len(self.minutes)
         return History(
             bearing=self.bearing,
             condition=self.condition,
             minutes=np.array(self.minutes, dtype=np.float64),
-            rms=np.array(self.rms, dtype=np.float64).reshape(records, -1),
-            inputs=np.array(self.inputs, dtype=np.float32).reshape(records, len(self.names)),
+            rms=np.array(self.rms, dtype=np.float64),
+            inputs=np.array(self.inputs, dtype=np.float32),
             names=self.names,
             speed_hz=None if self.speed_hz is None else np.array(self.speed_hz, dtype=np.float64),
         )
@@ -135,15 +147,6 @@ def save_bundle(folder: Path, manifest: Manifest, example: Example) -> Bundle:
 def _write(path: Path, content: BaseModel) -> None:
     with replacing(path) as file:
         file.write(content.model_dump_json(indent=2).encode())
-
-
-def _read[T: BaseModel](path: Path, model: type[T]) -> T:
-    try:
-        return model.model_validate_json(path.read_bytes())
-    except FileNotFoundError:
-        raise UserError(f"{path} does not exist") from None
-    except ValidationError as error:
-        raise UserError(f"{path}: {explain(error)}") from error
 
 
 def _inside(folder: Path, name: str) -> Path:

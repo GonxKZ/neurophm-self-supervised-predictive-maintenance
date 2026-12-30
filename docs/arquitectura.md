@@ -128,7 +128,7 @@ El código de salida dice qué hacer después: 0, ha acabado; 75, se acabó el t
 
 Es una carpeta sin nada que se ejecute: `manifest.json` y los archivos que nombra. El manifiesto lleva la regla de alarma, los coeficientes de las cabezas lineales, los datos con los que se entrenó, el dominio en el que vale y la huella SHA-256 de cada archivo.
 
-Al cargarlo se rechaza si falta un archivo o ha cambiado, si nombra uno de fuera de su carpeta, si se hizo con otra definición de la señal, si trae una parte que esta versión no sabe usar o si no da la respuesta que dio al exportarse.
+Al cargarlo se rechaza si falta un archivo o ha cambiado, si nombra uno de fuera de su carpeta, si se hizo con otra definición de la señal, si trae una parte que esta versión no sabe usar o si no da la respuesta que dio al exportarse. El mensaje dice qué archivo falla y por qué, también cuando está dañado.
 
 Cada parte de la respuesta lleva su estado, porque lo normal es poder contestar unas y otras no:
 

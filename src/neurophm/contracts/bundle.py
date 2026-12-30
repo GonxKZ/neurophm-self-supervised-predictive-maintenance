@@ -20,12 +20,12 @@ class LinearHead(Strict):
     """
 
     kind: Literal["linear"] = "linear"
-    columns: tuple[str, ...]
+    columns: Annotated[tuple[str, ...], Field(min_length=1)]
     relative: bool = True
     centre: tuple[float, ...]
     scale: tuple[Positive, ...]
     weights: tuple[tuple[float, ...], ...]  # [outputs][inputs]
-    bias: tuple[float, ...]
+    bias: Annotated[tuple[float, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
     def _shapes(self) -> Self:

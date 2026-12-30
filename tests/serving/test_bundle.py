@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -161,6 +162,88 @@ def test_a_model_has_no_number_that_is_not_finite(folder: Path, value: float) ->
     change(folder, "manifest.json", spoil, sign=False)
     with pytest.raises(UserError, match=r"manifest.json: life.point.bias.1: Input should be a finite number"):
         Bundle.load(folder)
+
+
+def life_of(manifest: dict[str, Any]) -> dict[str, Any]:
+    return manifest["life"]
+
+
+def shorter_row(history: dict[str, Any]) -> None:
+    history["rms"][3] = history["rms"][3][:1]
+
+
+def rows_cut_in_two(history: dict[str, Any]) -> None:
+    history["rms"] = [[value] for row in history["rms"] for value in row]
+
+
+def row_without_inputs(history: dict[str, Any]) -> None:
+    history["inputs"][3] = []
+
+
+def minutes_that_go_back(history: dict[str, Any]) -> None:
+    history["minutes"][5] = 0
+
+
+def record_without_a_time(history: dict[str, Any]) -> None:
+    del history["acquired_at"][0]
+
+
+def nothing_recorded(history: dict[str, Any]) -> None:
+    history.update(acquired_at=[], minutes=[], rms=[], inputs=[])
+
+
+def number_as_text(history: dict[str, Any]) -> None:
+    history["minutes"][5] = "5"
+
+
+def unknown_column(manifest: dict[str, Any]) -> None:
+    life_of(manifest)["members"][1]["head"]["columns"] = ["pressure"]
+
+
+def head_without_columns(manifest: dict[str, Any]) -> None:
+    life_of(manifest)["point"].update(columns=[], centre=[], scale=[], weights=[[], [], []])
+
+
+def head_without_outputs(manifest: dict[str, Any]) -> None:
+    life_of(manifest)["members"][1]["head"].update(weights=[], bias=[])
+
+
+def huge_weights(manifest: dict[str, Any]) -> None:
+    life_of(manifest)["point"]["weights"] = [[-1e300], [1e300], [1e300]]
+
+
+def name_that_no_disk_admits(manifest: dict[str, Any]) -> None:
+    manifest["files"]["x" * 300] = "0" * 64
+
+
+@pytest.mark.parametrize(
+    ("name", "damage", "message"),
+    [
+        ("history.json", shorter_row, r"model/history\.json: .*'rms' has rows of different lengths"),
+        ("history.json", rows_cut_in_two, r"model/history\.json: .*toy/0: the records do not match"),
+        ("history.json", row_without_inputs, r"model/history\.json: .*'inputs' has rows of different lengths"),
+        ("history.json", minutes_that_go_back, r"model/history\.json: .*minutes of its records do not grow: 4\.0"),
+        ("history.json", record_without_a_time, r"model/history\.json: .*79 times for 80 records"),
+        ("history.json", nothing_recorded, r"model/history\.json: .*minutes: Tuple should have at least 1 item"),
+        ("history.json", number_as_text, r"model/history\.json: minutes\.5: Input should be a valid number"),
+        ("manifest.json", unknown_column, r"self-test of .*model/manifest\.json: .*needs the column 'pressure'"),
+        ("manifest.json", head_without_columns, r"model/manifest\.json: life\.point\.columns: .*at least 1 item"),
+        ("manifest.json", head_without_outputs, r"model/manifest\.json: life\.members\.1\.head\.bias: .*at least 1"),
+        ("manifest.json", huge_weights, r"self-test of .*model/manifest\.json: \w+: Input should be a finite number"),
+        ("manifest.json", name_that_no_disk_admits, r"model/x{300}: .*File name too long"),
+    ],
+)
+def test_a_damaged_model_is_rejected_with_the_name_of_the_file(
+    folder: Path, name: str, damage: Callable[[dict[str, Any]], None], message: str
+) -> None:
+    change(folder, name, damage, sign=name != "manifest.json")
+    with pytest.raises(UserError, match=message):
+        Bundle.load(folder)
+
+
+def test_a_model_is_a_folder(folder: Path) -> None:
+    with pytest.raises(UserError, match=r"history\.json/manifest\.json: .*Not a directory"):
+        Bundle.load(folder / "history.json")
 
 
 @pytest.mark.parametrize("name", ["../history.json", "/etc/hostname", "a/../../b"])
