@@ -64,7 +64,7 @@ def test_what_is_not_an_archive_is_named(archive: Path, content: bytes) -> None:
         SevenZip(archive)
 
 
-@pytest.mark.parametrize("name", ["../../evil.csv", "/etc/evil.csv", "a/../../evil.csv"])
+@pytest.mark.parametrize("name", ["../../evil.csv", "/etc/evil.csv", "a/../../evil.csv", "..\\..\\evil.csv"])
 def test_an_archive_with_a_name_that_leaves_its_folder_is_rejected(tmp_path: Path, name: str) -> None:
     path = tmp_path / "trial.rar"
     path.write_bytes(packed({"1.csv": b"one", name: b"evil"}))

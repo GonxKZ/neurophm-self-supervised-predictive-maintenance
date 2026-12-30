@@ -34,7 +34,7 @@ def test_the_originals_become_the_common_format(
     assert capsys.readouterr().out.splitlines() == [
         "trial  bearings  records  valid    minutes",
         "1             1        3      3        2.0",
-        "2             1        3      3        2.0",
+        "2             1        3      2        2.0",
         str(tmp_path / "toy"),
     ]
     np.testing.assert_array_equal(Store("toy").signal(3).samples[0], np.frombuffer(CONTENT, np.uint8)[120:160])

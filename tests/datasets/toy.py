@@ -7,7 +7,7 @@ from datasets.local_server import LocalServer
 
 CONTENT = bytes(range(240))
 
-_SOURCE = '''"""Two bearings whose signals are the bytes of a file."""
+_SOURCE = '''"""Two bearings whose signals are the bytes of a file. The machine of the second one ends still."""
 
 import numpy as np
 
@@ -52,7 +52,7 @@ class Toy:
                 trial=name, bearing=f"toy/{{name}}", condition="", channels=("a",), samples=40, rate_hz=1.0, unit="g"
             )
             digests = [f"{{0 if self.params.copies else number}}{{record}}".zfill(64) for record in range(3)]
-            rows = life(row, np.arange(3.0), digests, failed=True)
+            rows = life(row, np.arange(3.0), digests, failed=True, stopped=(2,) if name == "2" else ())
             sink.trial(name, content[number].astype(np.float32), rows)
 
 

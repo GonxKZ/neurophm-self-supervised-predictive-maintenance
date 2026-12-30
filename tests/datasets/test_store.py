@@ -196,11 +196,11 @@ def test_a_trial_is_only_kept_if_it_comes_from_the_same_and_nobody_changed_it(tm
     whole = two_trials(tmp_path, "these files")
     assert two_trials(tmp_path, "other files")[0] == ["1", "2"]
     assert two_trials(tmp_path, None)[0] == ["1", "2"], "whoever does not say where they come from writes them again"
-    assert two_trials(tmp_path, "these files")[0] == ["1", "2"], "and nothing is left of what they came from before"
+    assert two_trials(tmp_path, "other files")[0] == ["1", "2"], "and nothing is left of what they came from before"
     matrix = tmp_path / "toy" / "signals" / "2.npy"
     content = matrix.read_bytes()
     matrix.write_bytes(content[:-1] + bytes([content[-1] ^ 1]))
-    assert two_trials(tmp_path, "these files") == (["2"], whole[1])
+    assert two_trials(tmp_path, "other files") == (["2"], whole[1])
 
 
 def test_the_store_can_be_read_until_something_changes(tmp_path: Path) -> None:

@@ -1,6 +1,5 @@
 """C-MAPSS: engines instead of bearings, and lives that are cut before the failure."""
 
-from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +17,7 @@ def values(part: str) -> np.ndarray:
     return np.random.default_rng(len(part)).integers(-9_000_000, 9_000_000, (sum(FLIGHTS[part]), 24)) / 1000
 
 
-def table(part: str, flights: Sequence[int] = ()) -> str:
+def table(part: str) -> str:
     """Engine, flight and 24 values. As in the original, two spaces end each line."""
     engines = [(engine, flight) for engine, n in enumerate(FLIGHTS[part], 1) for flight in range(1, n + 1)]
     rows = zip(engines, values(part).tolist(), strict=True)
