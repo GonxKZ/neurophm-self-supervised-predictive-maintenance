@@ -1,0 +1,11 @@
+# Recognise two windows of the same record
+seeds = [0, 1, 2, 3, 4]
+minutes = 20 # of each turn; the same order goes on with the next one
+
+[experiment]
+name = "record_pretraining" # with the bearings of [pretraining] in protocol/splits.toml
+
+[experiment.params]
+objective = { name = "contrastive" }
+network = { name = "patch_transformer", params = { patch = 64, width = 128, depth = 4 } }
+plan = { steps = 5000, batch = 256 }

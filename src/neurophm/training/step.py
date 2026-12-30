@@ -1,7 +1,7 @@
 """One training step, recorded once as a CUDA graph and replayed, so that a busy processor does not slow it."""
 
 import math
-from typing import Annotated
+from typing import Annotated, Any
 
 import torch
 from pydantic import Field
@@ -13,6 +13,11 @@ from neurophm.contracts.nn import Objective, Sampler
 type Count = Annotated[int, Field(ge=1)]
 type Positive = Annotated[float, Field(gt=0)]
 type Share = Annotated[float, Field(ge=0, lt=1)]
+
+
+def best_device() -> str:
+    """The GPU, if this process can see one."""
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
 class Plan(Strict):
@@ -40,7 +45,7 @@ class Plan(Strict):
 
 
 class Trainer:
-    WARM = 3  # steps launched from Python before recording: the optimiser creates its state in them
+    WARM = 3  # steps launched from Python before recording: what PyTorch creates on its first use cannot be recorded
 
     def __init__(
         self, objective: Objective, sampler: Sampler, plan: Plan, generator: torch.Generator, *, record: bool = True
@@ -57,6 +62,7 @@ class Trainer:
         )
         self.step = torch.zeros((), dtype=torch.long, device=device)
         self.done = 0
+        self.launched = 0  # by this process; another one may have done the steps before them
         self.graph: torch.cuda.CUDAGraph | None = None
         self.last: dict[str, Tensor] = {}
 
@@ -83,10 +89,9 @@ class Trainer:
         while self.done < until:
             if self.graph is not None:
                 self.graph.replay()
-            elif self.record and self.done >= self.WARM:
+            elif self.record and self.launched >= self.WARM:
                 self.optimiser.zero_grad(set_to_none=True)
                 graph = torch.cuda.CUDAGraph()
-                graph.register_generator_state(self.generator)
                 with torch.cuda.graph(graph):
                     self._once()
                 graph.replay()  # recording runs nothing: this is the step itself
@@ -94,5 +99,32 @@ class Trainer:
             else:
                 self.optimiser.zero_grad(set_to_none=True)
                 self._once()
+                self.launched += 1
             self.done += 1
         return {name: value.item() for name, value in self.last.items()}
+
+    def state(self) -> dict[str, Any]:
+        """Everything that the next step depends on, in values that can be read without running anything."""
+        generators = {"own": self.generator.get_state(), "cpu": torch.get_rng_state()}
+        if self.device.type == "cuda":
+            generators["cuda"] = torch.cuda.get_rng_state(self.device)
+        return {
+            "plan": self.plan.model_dump(),
+            "seed": self.generator.initial_seed(),
+            "step": self.done,
+            "objective": self.objective.state_dict(),  # with its slow copy, if it has one
+            "optimiser": self.optimiser.state_dict(),
+            "generators": generators,
+        }
+
+    def restore(self, state: dict[str, Any]) -> None:
+        """Leaves everything as it was when `state` was taken. It has to be called before the first step."""
+        self.objective.load_state_dict(state["objective"])
+        self.optimiser.load_state_dict(state["optimiser"])
+        self.done = state["step"]
+        self.step.fill_(self.done)
+        generators = {name: value.cpu() for name, value in state["generators"].items()}
+        self.generator.set_state(generators["own"])
+        torch.set_rng_state(generators["cpu"])
+        if self.device.type == "cuda":
+            torch.cuda.set_rng_state(generators["cuda"], self.device)

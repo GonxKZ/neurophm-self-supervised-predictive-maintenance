@@ -26,8 +26,11 @@ class MaskedAutoencoder(Objective):
         self.enter = nn.Linear(encoder.width, size)
         self.gap = nn.Parameter(torch.zeros(size))
         self.positions = nn.Parameter(0.02 * torch.randn(encoder.tokens, size))
-        layer = nn.TransformerEncoderLayer(size, 4, 4 * size, 0.0, "gelu", batch_first=True, norm_first=True)
-        self.decoder = nn.TransformerEncoder(layer, params.decoder_depth, enable_nested_tensor=False)
+        layers = [  # `nn.TransformerEncoder` would copy a single one, with its weights
+            nn.TransformerEncoderLayer(size, 4, 4 * size, 0.0, "gelu", batch_first=True, norm_first=True)
+            for _ in range(params.decoder_depth)
+        ]
+        self.decoder = nn.Sequential(*layers)
         self.leave = nn.Linear(size, encoder.inputs * encoder.patch)
 
     def losses(self, batch: Batch, generator: torch.Generator) -> dict[str, Tensor]:
