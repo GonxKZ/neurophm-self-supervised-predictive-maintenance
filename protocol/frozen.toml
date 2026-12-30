@@ -1,0 +1,9 @@
+# The files that were written before measuring any network, with their SHA-256 of that day. This one never changes:
+# whoever touches one of them adds a file to protocol/deviations/.
+date = "2026-12-30"
+
+[files]
+"protocol/PROTOCOL.md" = "23a941c7955f889d087913b48943ddbc431d2f76add0ca06488d88023937a9c0"
+"protocol/splits.toml" = "d62a60d3b9d9fde839046771c36627a89c6eb2781742ace11b896324b5c6898c"
+"protocol/health.toml" = "5a68ec087ddc8972b64adde110da336ecf37e0ab15d0924423256d0164688f6a"
+"src/neurophm/evaluation/hypotheses.py" = "d4894da4f1d379e7906f22c45307c341766750cde8af92cad9de321ed5ad0719"
