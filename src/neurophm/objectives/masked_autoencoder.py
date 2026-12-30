@@ -47,4 +47,7 @@ class MaskedAutoencoder(Objective):
 def build(params: Params, encoder: Encoder) -> Objective:
     if not isinstance(encoder, TokenEncoder):
         raise UserError("the masked autoencoder needs an encoder that works with patches")
-    return MaskedAutoencoder(params, encoder)
+    built = MaskedAutoencoder(params, encoder)
+    if built.visible == encoder.tokens:
+        raise UserError(f"hiding {params.hidden} of {encoder.tokens} patches leaves nothing to rebuild")
+    return built

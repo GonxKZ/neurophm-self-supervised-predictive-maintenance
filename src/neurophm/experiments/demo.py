@@ -26,6 +26,7 @@ from neurophm.contracts.health import HealthRule, HealthRules, Positive
 from neurophm.contracts.life import to_log
 from neurophm.contracts.nn import Batch, Encoder, Objective, Pairing
 from neurophm.contracts.runs import Experiment, Measure, Recorder
+from neurophm.contracts.signals import Signal
 from neurophm.contracts.trajectories import Case
 from neurophm.datasets import synthetic
 from neurophm.datasets._cases import make_cases, make_history
@@ -102,10 +103,7 @@ class Demo:
         params, name = self.params, self.params.objective.name
         torch.manual_seed(seed)  # for the initial weights
         torch.set_num_threads(1)  # the last digits of the measures depend on how many there are
-        encoder = create("networks", params.network, Encoder, inputs=1, length=WINDOWS.length)
-        objective = create("objectives", params.objective, Objective, encoder=encoder)
-        if objective.pairing is not Pairing.NONE:
-            raise UserError(f"{name} needs pairs of windows, and the demonstration does not make them")
+        encoder, objective = _networks(params)
         trainer = Trainer(objective, _windows(bench.store, bench.known), params.plan, _generator(seed))
         for step in range(1, params.plan.steps + 1):
             recorder.log(unit, step, trainer.advance(step))
@@ -216,5 +214,20 @@ def _generator(seed: int) -> torch.Generator:
     return torch.Generator().manual_seed(seed)
 
 
+def _networks(params: Params) -> tuple[Encoder, Objective]:
+    encoder = create("networks", params.network, Encoder, inputs=1, length=WINDOWS.length)
+    objective = create("objectives", params.objective, Objective, encoder=encoder)
+    if objective.pairing is not Pairing.NONE:
+        raise UserError(f"{params.objective.name} needs pairs of windows, and the demonstration does not make them")
+    return encoder, objective
+
+
 def build(params: Params) -> Experiment:
+    """Tries the parts together here, so that the ones that do not fit are known before there is a run."""
+    _networks(params)
+    seconds, rate = params.data.seconds, params.data.rate_hz
+    silence = Signal(np.zeros((1, round(seconds * rate)), dtype=np.float32), rate, ("horizontal",), "g")
+    if not windows(silence).size:
+        least = WINDOWS.length / WINDOWS.rate_hz
+        raise UserError(f"a record of {seconds:g} s at {rate:g} Hz does not fill a window of {least:g} s")
     return Demo(params)

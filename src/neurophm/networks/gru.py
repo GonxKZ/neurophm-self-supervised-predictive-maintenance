@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import Field
 from torch import Tensor, nn
 
-from neurophm.config import Strict
+from neurophm.config import Strict, UserError
 from neurophm.contracts.nn import Encoder
 
 
@@ -28,4 +28,6 @@ class Gru(Encoder):
 
 
 def build(params: Params, inputs: int, length: int) -> Encoder:
+    if params.frame > length:
+        raise UserError(f"a frame of {params.frame} does not fit in a sequence of {length}")
     return Gru(params, inputs, length)

@@ -23,7 +23,8 @@ def cross_bound(lows: Double, margins: Double, miscoverage: float) -> Double:
     Minus infinity, which promises nothing, when there are too few bearings for that miscoverage. A model that did not
     answer (NaN) counts as the lowest: the sort would leave it above all the others.
     """
-    position = math.floor(round(miscoverage * (len(margins) + 1), 9))  # 0.29 x 100 gives 28.999999999999996
+    # 0.29 x 100 gives 28.999999999999996, and rounding a miscoverage of almost 1 would ask for one more than there are
+    position = min(math.floor(round(miscoverage * (len(margins) + 1), 9)), len(margins))
     if position == 0:
         return np.full(lows.shape[1], -np.inf)
     corrected = np.where(np.isnan(lows), -np.inf, lows) - margins[:, None]

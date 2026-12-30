@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from neurophm.components import create
-from neurophm.config import Choice
+from neurophm.config import Choice, UserError
 from neurophm.contracts.arrays import Double
 from neurophm.contracts.life import LifeEstimator, LifeModel, from_log, to_log
 from neurophm.contracts.trajectories import Case, Ending
@@ -52,8 +52,14 @@ def test_only_the_bearings_that_failed_after_an_alarm_teach(cases: list[Case]) -
     silent = replace(cases[1], trajectory=replace(cases[1].trajectory, alarm=None))
     expected = fit(train).predict(test.trajectory)
     np.testing.assert_array_equal(fit([*train, stopped, silent]).predict(test.trajectory), expected)
-    with pytest.raises(ValueError, match="no training bearing failed after an alarm"):
+    with pytest.raises(UserError, match="no training bearing failed after an alarm"):
         fit([stopped, silent])
+
+
+@pytest.mark.parametrize("spread", [-1.28, 0.0, 1e30])
+def test_the_quantiles_are_in_order_and_finite(spread: float) -> None:
+    with pytest.raises(UserError, match="spread: Input should be"):
+        create("life", Choice(name="rms_line", params={"spread": spread}), LifeEstimator)
 
 
 def test_the_rows_without_a_level_teach_nothing(cases: list[Case]) -> None:

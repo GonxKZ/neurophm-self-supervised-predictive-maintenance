@@ -2,10 +2,12 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Annotated
 
 import numpy as np
+from pydantic import Field
 
-from neurophm.config import Strict
+from neurophm.config import Strict, UserError
 from neurophm.contracts.arrays import Double
 from neurophm.contracts.bundle import LinearHead
 from neurophm.contracts.life import to_log
@@ -14,7 +16,8 @@ from neurophm.health.features import LEVEL_FEATURES, level_features
 
 
 class Params(Strict):
-    spread: float = 1.28  # standard deviations between the median and the 0.1 and 0.9 quantiles of a normal
+    # Standard deviations between the median and the 0.1 and 0.9 quantiles of a normal
+    spread: Annotated[float, Field(gt=0, le=10)] = 1.28
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +64,7 @@ class LineEstimator:
                 ys.append(y[known])
                 weights.append(np.full(known.sum(), 1 / known.sum()))
         if not xs:
-            raise ValueError("no training bearing failed after an alarm")
+            raise UserError("no training bearing failed after an alarm, so there is nothing to learn a line from")
         x, y, w = np.concatenate(xs), np.concatenate(ys), np.concatenate(weights)
         mx, my = np.average(x, weights=w), np.average(y, weights=w)
         spread = np.average((x - mx) ** 2, weights=w)

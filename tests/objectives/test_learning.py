@@ -59,6 +59,15 @@ def test_the_masked_autoencoder_rejects_an_encoder_without_patches() -> None:
         create("objectives", Choice(name="masked_autoencoder"), Objective, encoder=encoder)
 
 
+@pytest.mark.parametrize(("patch", "hidden"), [(256, 0.01), (256, 0.04), (2560, 0.7)])
+def test_the_masked_autoencoder_has_to_hide_something(patch: int, hidden: float) -> None:
+    network = Choice(name="patch_transformer", params={"patch": patch, "width": 16, "depth": 1})
+    encoder = create("networks", network, Encoder, inputs=1, length=2560)
+    choice = Choice(name="masked_autoencoder", params={"hidden": hidden})
+    with pytest.raises(UserError, match=f"hiding {hidden} of {2560 // patch} patches leaves nothing to rebuild"):
+        create("objectives", choice, Objective, encoder=encoder)
+
+
 def test_the_slow_copy_only_moves_towards_the_encoder_and_never_by_gradient() -> None:
     torch.manual_seed(0)
     network = Choice(name="patch_transformer", params={"patch": 16, "width": 16, "depth": 1})

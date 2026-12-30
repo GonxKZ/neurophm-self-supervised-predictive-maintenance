@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from neurophm.config import UserError
 from neurophm.contracts.health import HealthRule
 from neurophm.contracts.trajectories import History
 from neurophm.health.trajectory import build_trajectory
@@ -55,7 +56,7 @@ def test_a_record_without_a_working_sensor_does_not_count() -> None:
 
 
 def test_a_bearing_whose_sensors_never_worked_is_rejected() -> None:
-    with pytest.raises(ValueError, match="toy/0: no record has a working sensor"):
+    with pytest.raises(UserError, match="toy/0: no record has a working sensor"):
         build_trajectory(flat([0, 1], [NAN, NAN]), RULE)
 
 
@@ -63,7 +64,7 @@ def test_a_bearing_whose_sensors_never_worked_is_rejected() -> None:
 def test_a_bearing_that_is_still_warming_up_has_no_trajectory(relative: bool) -> None:
     rule = HealthRule(skip_minutes=2)
     assert len(build_trajectory(flat([0, 1, 2]), rule, relative=relative).minutes) == 3
-    with pytest.raises(ValueError, match=r"toy/0: every record is in the 2\.0 minutes that the rule skips"):
+    with pytest.raises(UserError, match=r"toy/0: every record is in the 2\.0 minutes that the rule skips"):
         build_trajectory(flat([0, 1]), rule, relative=relative)
 
 

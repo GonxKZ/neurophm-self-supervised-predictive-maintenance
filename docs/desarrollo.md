@@ -44,7 +44,7 @@ Una orden de `commands` no lleva `Params`: define `HELP`, `configure(parser)` y 
 
 Los módulos que empiezan por `_` son ayudas de su carpeta y no se pueden nombrar. `networks/gru.py` y `life/rms_line.py` son buenos ejemplos cortos.
 
-Si lo que falla lo puede arreglar quien ejecuta la orden (una clave mal escrita, unos datos que no están), lanza `UserError` con un mensaje que diga qué pasa y dónde. La línea de órdenes lo enseña sin la traza.
+Si lo que falla lo puede arreglar quien ejecuta la orden (una clave mal escrita, unos datos que no están), lanza `UserError` con un mensaje que diga qué pasa y dónde. La línea de órdenes lo enseña sin la traza. Cuanto antes, mejor: los límites de un número van en `Params`, y lo que depende de otra pieza, como un trozo que no cabe en la secuencia, en `build`.
 
 Para leer un archivo están `read_toml` y `read_json`, de `config.py`. Comprueban los tipos sin convertir nada y ponen el nombre del archivo en el mensaje.
 
@@ -66,6 +66,7 @@ def run(self, recorder: Recorder) -> None:
 - Las medidas salen de `evaluation/scores.py`, para que un nombre signifique lo mismo en todas partes, y hay una fila por rodamiento. Los tiempos no van en `measures.csv`: cambian de una vez a otra.
 - En CPU, el número de hilos de PyTorch cambia las últimas cifras. Si las medidas salen de un entrenamiento en CPU, fíjalo, como hace la demostración.
 - Para contar lo que pasa se usa `logging`. Solo los módulos de `commands` escriben en la salida.
+- `build` junta las piezas una vez. Así, las que no encajan se saben antes de que exista la ejecución.
 
 [`experiments/demo.py`](../src/neurophm/experiments/demo.py) hace todo esto.
 

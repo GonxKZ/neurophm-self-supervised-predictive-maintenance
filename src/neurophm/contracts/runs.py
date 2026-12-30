@@ -4,11 +4,12 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Annotated, Literal, NamedTuple, Protocol, runtime_checkable
 
-from pydantic import AwareDatetime, Field, JsonValue
+from pydantic import AwareDatetime, Field, JsonValue, field_validator
 
 from neurophm.config import Choice, Strict
 
 type Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+type Seed = Annotated[int, Field(ge=0, lt=2**32)]  # what PyTorch, NumPy and scikit-learn all admit
 
 
 class Code(Strict):
@@ -85,8 +86,15 @@ class ExperimentFile(Strict):
     """configs/<topic>/<name>.toml."""
 
     experiment: Choice
-    seeds: Annotated[tuple[int, ...], Field(min_length=1)]
+    seeds: Annotated[tuple[Seed, ...], Field(min_length=1)]
     minutes: Annotated[float, Field(gt=0)] | None = None  # length of a turn, which changes no measure; None: no limit
+
+    @field_validator("seeds")
+    @classmethod
+    def _each_one_once(cls, seeds: tuple[int, ...]) -> tuple[int, ...]:
+        if len(set(seeds)) != len(seeds):
+            raise ValueError(f"a seed is repeated: {', '.join(map(str, seeds))}")
+        return seeds
 
 
 @runtime_checkable

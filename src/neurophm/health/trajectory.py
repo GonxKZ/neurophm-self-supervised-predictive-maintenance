@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from neurophm.config import UserError
 from neurophm.contracts.arrays import Double, Flags, Index
 from neurophm.contracts.health import HealthRule
 from neurophm.contracts.trajectories import History, Trajectory
@@ -36,10 +37,10 @@ def build_trajectory(history: History, rule: HealthRule, *, relative: bool = Tru
     """
     minutes, level = level_of(history, rule)
     if not len(minutes):
-        raise ValueError(f"{history.bearing}: no record has a working sensor")
+        raise UserError(f"{history.bearing}: no record has a working sensor")
     start = healthy(minutes, rule)
     if not start.any():
-        raise ValueError(f"{history.bearing}: every record is in the {rule.skip_minutes} minutes that the rule skips")
+        raise UserError(f"{history.bearing}: every record is in the {rule.skip_minutes} minutes that the rule skips")
     inputs = history.inputs[present(history)].astype(np.float64)
     if relative:
         inputs = inputs - _mean(inputs[start], np.zeros(1, dtype=np.int64))

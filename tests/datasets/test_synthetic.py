@@ -111,7 +111,14 @@ def test_the_table_knows_what_was_broken_and_when(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "wrong", [{"lost_records": 1.0}, {"bearings": 0}, {"least_minutes": 50, "most_minutes": 40}, {"seconds": 0.02}]
+    "wrong",
+    [
+        {"lost_records": 1.0},
+        {"bearings": 0},
+        {"least_minutes": 50, "most_minutes": 40},
+        {"seconds": 0.02},
+        {"rate_hz": 9_000},
+    ],
 )
 def test_impossible_parameters_are_rejected(tmp_path: Path, wrong: dict[str, float]) -> None:
     with pytest.raises(ValueError, match="datasets/synthetic"):

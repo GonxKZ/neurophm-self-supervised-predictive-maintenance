@@ -34,7 +34,7 @@ class Params(Strict):
     least_minutes: Annotated[int, Field(ge=20)] = 120  # each bearing lasts something between these two
     most_minutes: int = 240
     seconds: Positive = 0.2  # length of each record; there is one a minute
-    rate_hz: Positive = 25_600.0
+    rate_hz: Annotated[float, Field(ge=10_000)] = 25_600.0  # each strike rings at up to 5,000 Hz
     speed_hz: Positive = 35.0
     lost_records: Share = 0.0  # share of the records that were never saved
     lost_sensor: Share = 0.0  # share of the records in which the vertical sensor did not work

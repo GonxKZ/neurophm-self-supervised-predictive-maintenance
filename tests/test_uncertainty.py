@@ -50,6 +50,11 @@ def test_the_position_is_not_lost_in_the_rounding(bearings: int, miscoverage: fl
     assert cross_bound(lows, np.zeros(bearings), miscoverage)[0] == position
 
 
+def test_the_highest_miscoverage_takes_the_highest_value() -> None:
+    lows = np.arange(1.0, 4)[:, None]
+    assert cross_bound(lows, np.zeros(3), 1 - 1e-12)[0] == 3
+
+
 def test_a_model_that_did_not_answer_counts_as_the_lowest() -> None:
     """Sorting leaves a NaN at the end, as if it had promised more than any other."""
     lows = np.array([[np.nan, np.nan], [3.0, np.nan], [4.0, 4.0], [5.0, 5.0]])

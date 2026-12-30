@@ -20,7 +20,7 @@ class Plan(Strict):
 
     steps: Count
     batch: Count = 256
-    rate: Positive = 5e-4
+    rate: Annotated[float, Field(gt=0, le=1)] = 5e-4
     decay: Share = 0.05
     warmup: Share = 0.1  # share of the steps in which the rate rises
     floor: Share = 0.01  # last rate, as a share of the highest one

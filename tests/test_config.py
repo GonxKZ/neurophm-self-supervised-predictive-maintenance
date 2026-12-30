@@ -30,8 +30,20 @@ def test_a_valid_file_gives_a_typed_object(tmp_path: Path) -> None:
         ("seeds = [0]\n[experiment]\nname = 'De mo'\n", r"experiment\.toml: experiment\.name: String should match"),
         ("seeds = [0]\n[experiment]\nname = 'demo'\nparams.a = nan\n", r"params\.a\S*: Input should be a finite"),
         ("seeds = [0]\nminutes = = 3\n", r"experiment\.toml: Invalid value \(at line 2, column 11\)"),
+        ("seeds = [-1]\n[experiment]\nname = 'demo'\n", r"seeds\.0: Input should be greater than or equal to 0"),
+        ("seeds = [4294967296]\n[experiment]\nname = 'demo'\n", r"seeds\.0: Input should be less than 4294967296"),
+        ("seeds = [3, 1, 3]\n[experiment]\nname = 'demo'\n", r"seeds: Value error, a seed is repeated: 3, 1, 3"),
     ],
-    ids=["unknown key", "value out of range", "nested value", "not a number", "not TOML"],
+    ids=[
+        "unknown key",
+        "value out of range",
+        "nested value",
+        "not a number",
+        "not TOML",
+        "negative seed",
+        "seed that NumPy does not admit",
+        "repeated seed",
+    ],
 )
 def test_a_wrong_file_says_what_is_wrong_and_where(tmp_path: Path, text: str, message: str) -> None:
     with pytest.raises(UserError, match=message):

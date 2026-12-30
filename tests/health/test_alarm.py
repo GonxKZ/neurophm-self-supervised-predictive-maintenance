@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from neurophm.config import UserError
 from neurophm.contracts.arrays import Double
 from neurophm.contracts.health import HealthRule
 from neurophm.health.alarm import first_alarm, healthy, levels, smooth, smooth_sensors, stable_start
@@ -98,7 +99,7 @@ def test_a_record_with_an_unknown_speed_has_no_level_if_the_level_depends_on_it(
 
 
 def test_a_rule_that_needs_the_speed_does_not_go_on_without_it() -> None:
-    with pytest.raises(ValueError, match="the speed is not known"):
+    with pytest.raises(UserError, match="the speed is not known"):
         levels(MINUTES, steps((40, 1.0)), RULE.model_copy(update={"speed_exponent": 1}))
 
 

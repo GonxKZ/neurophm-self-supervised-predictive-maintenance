@@ -6,7 +6,7 @@ import torch
 from pydantic import Field, model_validator
 from torch import Tensor, nn
 
-from neurophm.config import Strict
+from neurophm.config import Strict, UserError
 from neurophm.contracts.nn import TokenEncoder
 
 
@@ -43,4 +43,6 @@ class PatchTransformer(TokenEncoder):
 
 
 def build(params: Params, inputs: int, length: int) -> TokenEncoder:
+    if params.patch > length:
+        raise UserError(f"a patch of {params.patch} does not fit in a sequence of {length}")
     return PatchTransformer(params, inputs, length)

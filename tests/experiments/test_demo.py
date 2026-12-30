@@ -169,12 +169,19 @@ def test_it_shows_the_answer_and_what_really_happened(tmp_path: Path, caplog: py
         ("bearings = 6", "bearings = 2", "at least three bearings"),
         ('name = "masked_autoencoder"', 'name = "latent_forecast"', "latent_forecast needs pairs of windows"),
         ('"patch_transformer", params = { patch = 256, width = 16, depth = 1 }', '"gru"', "works with patches"),
+        ("patch = 256", "patch = 4096", "a patch of 4096 does not fit in a sequence of 2560"),
+        ("patch = 256", "patch = 2560", "leaves nothing to rebuild"),
+        ("seconds = 0.1", "seconds = 0.05", "a record of 0.05 s at 25600 Hz does not fill a window of 0.1 s"),
+        ("seconds = 0.1", "seconds = 0.1, rate_hz = 12345", "a record of 0.1 s at 12345 Hz does not fill a window"),
+        ("seeds = [0]", "seeds = [0, 0]", "a seed is repeated"),
     ],
 )
-def test_what_it_cannot_do_is_explained(
+def test_what_it_cannot_do_is_explained_before_there_is_a_run(
     tmp_path: Path, old: str, new: str, message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    before = len(all_runs())
     assert main(order(tmp_path, old, new)) == 1
     error = capsys.readouterr().err
     assert message in error
-    assert "Traceback" not in error
+    assert error.count("\n") == 1, "one line, without a traceback"
+    assert len(all_runs()) == before

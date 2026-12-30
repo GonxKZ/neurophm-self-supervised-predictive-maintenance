@@ -3,6 +3,7 @@
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
+from neurophm.config import UserError
 from neurophm.contracts.arrays import Double, Flags
 from neurophm.contracts.health import HealthRule
 
@@ -45,7 +46,7 @@ def levels(minutes: Double, rms: Double, rule: HealthRule, speed_hz: Double | No
     logs = np.log10(np.where(rms > 0, rms, np.nan))
     if rule.speed_exponent:
         if speed_hz is None:
-            raise ValueError("the health rule corrects the level for speed, and the speed is not known")
+            raise UserError("the health rule corrects the level for speed, and the speed is not known")
         logs = logs - rule.speed_exponent * np.log10(np.where(speed_hz > 0, speed_hz, np.nan))[:, None]
     start = logs[healthy(minutes, rule)]
     centre = np.array([np.median(c[np.isfinite(c)]) if np.isfinite(c).any() else np.nan for c in start.T])
