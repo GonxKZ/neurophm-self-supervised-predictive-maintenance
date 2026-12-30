@@ -1,6 +1,11 @@
 """`neurophm features`: the same table with any number of processes, and also after a cut."""
 
+import os
 import shutil
+import signal
+import subprocess
+import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -29,9 +34,9 @@ class LosesASensor(StoreWriter):
         super().trial(name, samples, rows, scale)
 
 
-def convert(data: Path, writer: StoreWriter) -> None:
-    """A bearing of twenty records, which are two parts."""
-    Synthetic(Params(bearings=1, least_minutes=20, most_minutes=20, seconds=0.1)).convert(data, writer)
+def convert(data: Path, writer: StoreWriter, records: int = 20) -> None:
+    """A bearing with a record each minute. Every sixteen are a part."""
+    Synthetic(Params(bearings=1, least_minutes=records, most_minutes=records, seconds=0.1)).convert(data, writer)
     writer.close()
 
 
@@ -109,6 +114,27 @@ def test_after_a_cut_it_goes_on_from_there(
     assert starts == [16]
     assert "1 of 2 parts already computed" in capsys.readouterr().out
     assert table(data).read_bytes() == table(computed).read_bytes()
+
+
+@pytest.mark.parametrize("seconds", [0.0, 0.1, 0.3])
+def test_ctrl_c_with_several_processes_leaves_whole_parts(
+    seconds: float, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A terminal sends it to every process of the order at once, and here the others are still starting."""
+    convert(tmp_path, StoreWriter("synthetic", tmp_path), records=160)
+    monkeypatch.setenv("NEUROPHM_DATA", str(tmp_path))
+    order = [sys.executable, "-m", "neurophm.cli", *ORDER[:-1], "2"]
+    with subprocess.Popen(order, stderr=subprocess.PIPE, text=True, start_new_session=True) as running:
+        children = Path(f"/proc/{running.pid}/task/{running.pid}/children")
+        while len(children.read_text(encoding="utf-8").split()) < 2:  # the first one is a guard that Python starts
+            assert running.poll() is None
+            time.sleep(0.005)
+        time.sleep(seconds)
+        os.killpg(running.pid, signal.SIGINT)
+        _, errors = running.communicate(timeout=300)  # until the last one that can write there has ended
+    assert errors == "neurophm: interrupted\n"
+    assert running.returncode == 130
+    assert set(parts(tmp_path)) < {f"{first:06d}.parquet" for first in range(0, 160, 16)}
 
 
 @pytest.mark.parametrize("changed", ["the definition", "the files"])

@@ -5,6 +5,7 @@ import os
 import signal
 from collections import Counter
 from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 HELP = "compute the indicators of every record of a dataset, or go on with them if it was cut"
@@ -53,7 +54,8 @@ def run(args: argparse.Namespace) -> int:
             what = "with another definition of the signal, or from other files"
             raise UserError(f"{path} was computed {what}, and the two are not mixed: delete {parts} to start again")
     missing = [first for first, path in paths.items() if not path.is_file()]
-    print(f"{store.dataset}: {records} records, {len(paths) - len(missing)} of {len(paths)} parts already computed")
+    already = f"{len(paths) - len(missing)} of {len(paths)} parts already computed"
+    print(f"{store.dataset}: {records} records, {already}", flush=True)
     for done, _ in enumerate(_compute_all(store.dataset, store.folder.parent, missing, args.processes), start=1):
         if done * 10 // len(missing) > (done - 1) * 10 // len(missing):
             print(f"  {done} of {len(missing)} parts", flush=True)
@@ -87,12 +89,27 @@ def _compute_all(dataset: str, data: Path, parts: Sequence[int], processes: int)
     before = signal.signal(signal.SIGTERM, signal.default_int_handler)  # so that the other processes also end
     try:
         # A copy of this process would also copy the locks of the threads of polars
-        with ProcessPoolExecutor(
-            processes, get_context("spawn"), signal.signal, (signal.SIGINT, signal.SIG_IGN)
-        ) as pool:
-            yield from pool.map(compute, parts)
+        with ProcessPoolExecutor(processes, get_context("spawn")) as pool:
+            try:
+                with _ctrl_c_waits():
+                    done = pool.map(compute, parts)  # the other processes start here
+                yield from done
+            except KeyboardInterrupt:
+                print("finishing the parts that have begun", flush=True)
+                pool.shutdown(cancel_futures=True)
+                raise
     finally:
         signal.signal(signal.SIGTERM, before)
+
+
+@contextmanager
+def _ctrl_c_waits() -> Iterator[None]:
+    """It arrives when this ends, and never to the processes that start meanwhile, which finish what they have begun."""
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})
 
 
 def compute_part(dataset: str, data: Path, first: int) -> None:
