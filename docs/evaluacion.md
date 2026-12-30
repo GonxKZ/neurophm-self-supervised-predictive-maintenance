@@ -27,7 +27,7 @@ Tres cosas valen para todas las medidas:
 | `ordered_age`, `ordered_alarm` | de las parejas que forma cada rodamiento con los demás, cuántas ordena bien el modelo |
 | `instants_256`, `pairs_age`, `pairs_alarm` | cuántos instantes o parejas hay detrás de las anteriores |
 
-**El error en minutos** trata igual equivocarse en media hora cuando quedan cuatro que cuando quedan cuarenta minutos. `mae_log_256` sí las distingue. Y como `r` nunca pasa de 256, contestar siempre lo mismo ya da un error moderado: por eso la constante está en todas las tablas.
+**El error en minutos** trata igual equivocarse en media hora cuando quedan cuatro horas que cuando quedan cuarenta minutos. `mae_log_256` sí las distingue. Y como `r` nunca pasa de 256, contestar siempre lo mismo ya da un error moderado: por eso la constante está en todas las tablas.
 
 **Los cuantiles.** `quantile_loss_256` mezcla los tres, y un buen valor central tapa unos extremos malos. Un `width_256` pequeño solo es bueno si además se acierta.
 
@@ -169,13 +169,13 @@ El intervalo del 95 % sortea 10 000 veces los rodamientos, dentro de cada banco.
 
 ## Que nada mire el futuro
 
-Una media calculada con el ensayo entero, o un filtro centrado, dejan que una fila sepa cómo acabó el rodamiento. No hay ningún error, solo resultados mejores de lo que serán.
+Una media calculada con el ensayo entero, o un filtro centrado, dejan que una fila sepa cómo acabó el rodamiento. El programa no se queja: solo salen resultados mejores que los que se verán después.
 
 ```python
 check_prefix(model.predict, trajectory)
 ```
 
-Repite la predicción con la trayectoria cortada en veinte sitios, y también en la alarma, y falla si cambia algo de lo que ya se había dicho. Dentro del arranque sano no corta, porque un modelo puede usarlo entero para restarlo. Sirve también con el `score` de un detector, y cada modelo y cada detector tienen una prueba que lo llama.
+Repite la predicción con la trayectoria cortada en veinte sitios, y también en la alarma, y falla si cambia algo de lo que ya se había dicho. Dentro del arranque sano no corta, porque un modelo puede usarlo entero para restarlo. Sirve también con el `score` de un detector. Cada modelo y cada detector tiene que pasarlo en sus pruebas.
 
 Solo ve lo que se calcula a partir de la trayectoria. Si una columna de `inputs` ya venía mal, hay que cortar los registros con `History.until` y volver a construirla.
 
