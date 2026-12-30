@@ -15,7 +15,7 @@ _TABLE = "indicators"
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("dataset", help="its name, such as xjtu-sy; it has to be converted already")
+    parser.add_argument("dataset", help="its name, such as synthetic; it has to be converted already")
     parser.add_argument(
         "--processes",
         type=_positive,

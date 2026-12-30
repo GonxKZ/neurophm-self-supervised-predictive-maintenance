@@ -181,11 +181,13 @@ Un canal malo no estropea a los demás: solo se quedan vacías sus columnas.
 
 ## La tabla de un conjunto
 
+`make demo` deja ocho rodamientos inventados en la carpeta de su ejecución. Esta orden calcula sus indicadores:
+
 ```bash
-uv run neurophm features xjtu-sy --processes 4
+NEUROPHM_DATA=runs/20261228-111436-demo/data uv run neurophm features synthetic --processes 4
 ```
 
-Calcula los indicadores de todos los registros de un conjunto ya convertido, varios a la vez, y los guarda en `features/indicators.parquet`, dentro de su carpeta. Sale la misma tabla con cualquier número de procesos. Al acabar dice cuántos registros tienen cada aviso.
+Sirve igual para cualquier conjunto ya convertido. Calcula varios registros a la vez y los guarda todos en `features/indicators.parquet`, dentro de la carpeta del conjunto. Sale la misma tabla con cualquier número de procesos. Al acabar dice cuántos registros tienen cada aviso.
 
 Trabaja en partes de dieciséis registros. Si se corta, la misma orden sigue por la que iba. Cada parte lleva la huella de los datos y de los parámetros: si alguno ha cambiado mientras tanto, la orden no mezcla las dos versiones y dice qué carpeta hay que borrar para empezar otra vez.
 
