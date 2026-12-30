@@ -315,6 +315,12 @@ def test_what_is_missing_is_said_and_nothing_is_decided() -> None:
     )
 
 
+def test_the_order_is_tested_in_each_bearing_against_six_pairs_out_of_ten() -> None:
+    more, less = (verdict("H10", ordered(share, noise=0)).quantities[0] for share in (0.61, 0.59))
+    assert (more.p, less.p) == (0.5**26, 1)
+    assert (more.passes, less.fails) == (True, True)
+
+
 def test_trees_that_only_answer_after_the_alarm_are_a_mistake_of_the_experiment() -> None:
     silent = [row for row in CASES["H10"][0] if row.metric == "instants_256"]
     with pytest.raises(ValueError, match="survival_trees says nothing before the alarm"):
