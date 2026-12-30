@@ -21,17 +21,20 @@ def run(args: argparse.Namespace) -> int:
     from neurophm.runs import open_run
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    log = logging.getLogger(__name__)
     file = read_toml(args.config, ExperimentFile)
     file = file.model_copy(update={"experiment": resolve("experiments", file.experiment)})
     experiment = create("experiments", file.experiment, Experiment)
     before = signal.signal(signal.SIGTERM, signal.default_int_handler)  # whoever stops it, the run is closed
     try:
         with open_run(file, ("neurophm", "experiment", str(args.config))) as recorder:
+            if recorder.record.code.dirty:  # better before the hours than after them
+                log.warning("there are changes that are not in Git, so this run will not be able to back a table")
             experiment.run(recorder)
     finally:
         signal.signal(signal.SIGTERM, before)
     print(recorder.directory)
     if recorder.record.status == "done":
         return 0
-    logging.getLogger(__name__).info("the turn is over; repeat the same order to go on")
+    log.info("the turn is over; repeat the same order to go on")
     return _REPEAT

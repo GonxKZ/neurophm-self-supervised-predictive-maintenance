@@ -7,10 +7,13 @@
 
 The process that works on a run holds a lock on its folder. The system releases it when the process dies, and that is
 how a run that says "running" is known to be dead.
+
+results/<topic>/<id>/ has a copy of what backs a table: all of it but the units, and compressed if it is large.
 """
 
 import csv
 import fcntl
+import gzip
 import io
 import json
 import math
@@ -33,7 +36,7 @@ from typing import Literal, NamedTuple, Self, cast
 
 from pydantic import JsonValue
 
-from neurophm.config import UserError, fingerprint, read_json, runs_folder
+from neurophm.config import UserError, explaining, fingerprint, read_json, runs_folder
 from neurophm.contracts.runs import Code, Data, Environment, ExperimentFile, Measure, Memory, RunRecord, Timing
 from neurophm.files import replacing, sha256_of
 from neurophm.signal.definition import signal_version
@@ -42,6 +45,7 @@ _PACKAGE = Path(__file__).parent
 _PROTOCOL = Path("protocol")  # in the current folder, as the data and the runs
 _RECORD, _UNITS, _MEASURES, _METRICS = "run.json", "units", "measures.csv", "metrics.jsonl"
 _UNIT = re.compile(r"[a-z0-9][a-z0-9_.=-]*(/[a-z0-9][a-z0-9_.=-]*)*")
+_LARGE = 500_000  # bytes: Git keeps every file for ever, and one of these shrinks to a tenth
 
 
 class Run:
@@ -178,17 +182,64 @@ def read_run(directory: Path) -> RunRecord:
     return read_json(directory / _RECORD, RunRecord)
 
 
+def read_measures(*directories: Path) -> list[Measure]:
+    """What several runs measured, all together. Something that was measured twice has to have given the same."""
+    found: dict[Measure, tuple[float, Path]] = {}
+    for directory in directories:
+        for measure in _lines(directory):
+            line = measure._replace(value=0.0)
+            value, where = found.setdefault(line, (measure.value, directory))
+            if not math.isclose(value, measure.value, rel_tol=1e-9, abs_tol=1e-12):
+                raise UserError(
+                    f"{where.name} and {directory.name} disagree about the {line.metric} of {line.method} in "
+                    f"{line.bearing}, {line.split}: {value:g} and {measure.value:g}"
+                )
+    return [line._replace(value=value) for line, (value, _) in found.items()]
+
+
+def publish(directory: Path, folder: Path) -> Path:
+    """Copies what backs a table to its own folder in `folder`: neither weights nor predictions."""
+    copy = folder / directory.name
+    if copy.exists():
+        raise UserError(f"{copy} is already there")
+    for name in (_METRICS, _MEASURES, _RECORD):  # the record goes last: without it, the folder is not a run
+        if name == _METRICS and not (directory / name).is_file():
+            continue  # it trained nothing
+        with explaining(directory / name):
+            content = (directory / name).read_bytes()
+        large = len(content) > _LARGE
+        with replacing(copy / (f"{name}.gz" if large else name)) as file:
+            file.write(gzip.compress(content, mtime=0) if large else content)
+    return copy
+
+
+def _lines(directory: Path) -> list[Measure]:
+    path = directory / _MEASURES
+    packed = directory / f"{_MEASURES}.gz"
+    with explaining(path):
+        content = gzip.decompress(packed.read_bytes()) if packed.is_file() else path.read_bytes()
+        columns, *rows = csv.reader(io.StringIO(content.decode()))
+        if tuple(columns) != Measure._fields:
+            raise UserError(f"its columns are {', '.join(columns)}")
+        return [
+            Measure(method, int(seed), split, bearing, metric, float(value), int(labels), int(draw), setting)
+            for method, seed, split, bearing, metric, value, labels, draw, setting in rows
+        ]
+
+
 def _start(new: RunRecord, minutes: float | None) -> Run:
-    name, attempt = new.id, 1
-    while True:
-        directory = runs_folder() / name
-        with suppress(FileExistsError):
-            directory.mkdir(parents=True)
-            lock = _take(directory)
-            if lock is not None:
-                return Run(directory, new.model_copy(update={"id": name}), lock, minutes)
-        attempt += 1  # another run started in the same second
-        name = f"{new.id}-{attempt}"
+    folder, name, attempt = runs_folder(), new.id, 1
+    with explaining(f"the folder of the runs, {folder}"):
+        folder.mkdir(parents=True, exist_ok=True)
+        while True:
+            directory = folder / name
+            with suppress(FileExistsError):
+                directory.mkdir()
+                lock = _take(directory)
+                if lock is not None:
+                    return Run(directory, new.model_copy(update={"id": name}), lock, minutes)
+            attempt += 1  # another run started in the same second
+            name = f"{new.id}-{attempt}"
 
 
 def _describe(file: ExperimentFile, command: Sequence[str]) -> RunRecord:
@@ -318,19 +369,25 @@ def _fingerprint_of_the_code() -> str:
 
 def _environment() -> Environment:
     """What is known before the run touches the GPU; the rest is noted when it closes."""
-    backend = os.environ.get("NEUROPHM_BACKEND", "python")
-    if backend not in ("python", "native"):
-        raise UserError(f"NEUROPHM_BACKEND is '{backend}'; it can be python or native")
-    if backend == "native" and find_spec("neurophm_native") is None:
-        raise UserError("NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed")
     try:
         torch = version("torch")
     except PackageNotFoundError:
         torch = None
     python = platform.python_version()
     return Environment(
-        python=python, cpu=_processor(), gpu=None, torch=torch, cuda=None, precision="float32", backend=backend
+        python=python, cpu=_processor(), gpu=None, torch=torch, cuda=None, precision="float32", backend=_backend()
     )
+
+
+def _backend() -> Literal["python", "native"]:
+    """The engine that the heavy computations will really use, whatever was asked for."""
+    asked = os.environ.get("NEUROPHM_BACKEND", "python")
+    if asked not in ("auto", "python", "native"):
+        raise UserError(f"NEUROPHM_BACKEND is '{asked}'; it can be auto, python or native")
+    installed = find_spec("neurophm_native") is not None
+    if asked == "native" and not installed:
+        raise UserError("NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed")
+    return "native" if installed and asked != "python" else "python"
 
 
 def _processor() -> str:

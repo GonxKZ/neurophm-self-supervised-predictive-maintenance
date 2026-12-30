@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from neurophm import runs
 from neurophm.cli import main
+from neurophm.contracts.runs import Code
 from neurophm.runs import all_runs
 
 TOY = '''"""One measure for each seed."""
@@ -125,6 +127,16 @@ def test_a_turn_that_ends_asks_to_be_repeated(write: Callable[[str], str]) -> No
     assert record is not None
     assert (record.status, record.time.resumed) == ("done", 3)
     assert len((directory / "measures.csv").read_text().splitlines()) == 4
+
+
+@pytest.mark.parametrize("dirty", [True, False])
+def test_a_run_with_unsaved_changes_says_at_the_start_that_no_table_will_take_it(
+    write: Callable[[str], str], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, dirty: bool
+) -> None:
+    code = Code(commit="a" * 40, dirty=dirty, lock_sha256=None, source_sha256="0" * 64)
+    monkeypatch.setattr(runs, "_code", lambda: code)
+    assert main(["experiment", write('seeds = [0]\nexperiment = { name = "toy" }')]) == 0
+    assert ("there are changes that are not in Git" in caplog.text) == dirty
 
 
 def test_a_request_to_stop_closes_the_run(write: Callable[[str], str], capsys: pytest.CaptureFixture[str]) -> None:
