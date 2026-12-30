@@ -1,14 +1,17 @@
-"""The measures of remaining life, with numbers that can be checked by hand."""
+"""The measures of remaining life, of its bound and of the faults, with numbers that can be checked by hand."""
 
+import math
 from collections.abc import Callable
 
 import numpy as np
 import pytest
 
 from neurophm.contracts.arrays import Double
+from neurophm.contracts.faults import Records
 from neurophm.contracts.life import to_log
 from neurophm.contracts.trajectories import Case, Ending, Onsets, Trajectory
-from neurophm.evaluation.scores import Tag, life_scores
+from neurophm.evaluation.faults import average_precision
+from neurophm.evaluation.scores import Tag, bound_scores, fault_scores, life_scores
 
 TAG = Tag(method="toy", seed=3, split="bench/group-1", labels=2, draw=1, setting="noise=10")
 
@@ -105,6 +108,18 @@ def test_alpha_lambda_looks_half_way_between_the_first_prediction_and_the_end() 
     assert scored(case, elsewhere)["alpha_lambda"] == 1
 
 
+def test_the_quantiles_say_how_wide_the_answer_is_and_what_it_costs() -> None:
+    minutes = np.arange(0, 301, 10.0)
+    left = 300 - minutes
+    quantiles = np.stack([to_log(left - np.minimum(left, 20)), to_log(left), to_log(left + 30)], axis=1)
+    found = {m.metric: m.value for m in life_scores(TAG, [bearing("toy/1", minutes, alarm=0)], [quantiles])}
+    near = left[(left > 0) & (left <= 256)]
+    assert found["width_256"] == pytest.approx((30 + np.minimum(near, 20)).mean())
+    # Two of the three quantiles are off, and each of them on the side where it is ten times cheaper
+    short, long = to_log(near) - to_log(near - np.minimum(near, 20)), to_log(near + 30) - to_log(near)
+    assert found["quantile_loss_256"] == pytest.approx((0.1 * short + 0.1 * long).mean() / 3)
+
+
 def test_a_bearing_that_gave_no_warning_has_no_error_and_says_so() -> None:
     assert scored(bearing("toy/1", TENS, alarm=None), REAL) == {"instants_256": 0}
     assert scored(bearing("toy/1", TENS, alarm=10), REAL) == {"instants_256": 0}
@@ -129,9 +144,17 @@ def order(lives: list[int], predict: Callable[[int, Double], Double]) -> dict[tu
     return {(m.bearing, m.metric): m.value for m in life_scores(TAG, cases, given)}
 
 
-def test_what_does_not_look_at_the_bearing_does_not_order_them() -> None:
-    """Comparing instants of the same bearing, the clock would look like a good model."""
-    assert order([10, 20, 30], lambda _, minutes: 100 - minutes)["*", "c_index_alarm"] == 0.5
+@pytest.mark.parametrize("lives", [[10, 20, 30], [5, 70, 71, 300]])
+def test_what_does_not_look_at_the_bearing_does_not_order_them(lives: list[int]) -> None:
+    """A constant and a clock. The clock would look like a good model if all the instants were compared together."""
+    assert order(lives, lambda _, minutes: np.full(len(minutes), 20.0))["*", "c_index_alarm"] == 0.5
+    assert order(lives, lambda _, minutes: 1000 - minutes)["*", "c_index_alarm"] == 0.5
+
+    left = np.concatenate([np.arange(life, 0, -1.0) for life in lives])
+    clock = np.concatenate([np.arange(0.0, -life, -1) for life in lives])
+    pairs = [(a, b) for a in range(len(left)) for b in range(a) if left[a] != left[b]]
+    together = np.mean([np.sign((left[a] - left[b]) * (clock[a] - clock[b])) / 2 + 0.5 for a, b in pairs])
+    assert together > 0.6
 
 
 def test_a_perfect_model_orders_all_and_the_opposite_none() -> None:
@@ -179,3 +202,115 @@ def test_what_is_predicted_before_the_alarm_is_compared_at_the_same_age() -> Non
     metrics = {m.metric for m in life_scores(TAG, [short, long], [silent, answers(wrong)])}
     assert "c_index_alarm" in metrics
     assert "c_index_age" not in metrics
+
+
+def bound(case: Case, minutes: Double, reaction: float = 30.0) -> dict[str, float]:
+    return {m.metric: m.value for m in bound_scores(TAG, [case], [to_log(minutes)], reaction)}
+
+
+def test_a_bound_is_kept_or_broken_for_the_whole_life_of_a_bearing() -> None:
+    """The alarm is at minute 20 and the last 30 minutes are not promised: the instants are 20 to 70, six of them."""
+    case = bearing("toy/1", TENS, alarm=2)
+    kept = bound(case, REAL / 2)
+    assert kept == {"bound_broken": 0, "bound_held": 1, "usable_life": pytest.approx(0.5), "bound_instants": 6}
+    once = np.where(TENS == 50, 51.0, REAL / 2)
+    assert bound(case, once)["bound_broken"] == 1
+    assert bound(case, once)["bound_held"] == pytest.approx(5 / 6)
+    late = np.where((TENS < 20) | (TENS > 70), 1000.0, REAL / 2)
+    assert bound(case, late) == kept
+
+
+def test_what_a_bound_leaves_to_use_is_the_median_of_its_share() -> None:
+    case = bearing("toy/1", TENS, alarm=2)
+    shares = np.array([0, 0, 0.1, 0.2, 0.3, 0.5, 0.6, 5, 0, 0, 0])  # more than what is left is not more to use
+    assert bound(case, shares * REAL)["usable_life"] == pytest.approx(0.4)
+
+
+def test_a_bound_that_promises_nothing_is_never_broken_and_is_worth_nothing() -> None:
+    case = bearing("toy/1", TENS, alarm=2)
+    (nothing,) = [{m.metric: m.value for m in bound_scores(TAG, [case], [np.full(11, -np.inf)], 30)}]
+    assert (nothing["bound_broken"], nothing["usable_life"]) == (0, 0)
+
+
+def test_the_whole_life_is_the_same_promise_with_no_time_to_react() -> None:
+    case = bearing("toy/1", TENS, alarm=2)
+    late = np.where(TENS == 90, 11.0, REAL)
+    assert bound(case, late)["bound_broken"] == 0
+    assert bound(case, late, reaction=0)["bound_broken"] == 1
+    assert bound(case, late, reaction=0)["bound_instants"] == 8  # in the last row there is nothing left
+
+
+def test_a_promise_that_was_never_at_stake_is_not_a_success() -> None:
+    assert bound(bearing("toy/1", TENS, alarm=8), REAL) == {"bound_instants": 0}
+    assert bound(bearing("toy/1", TENS, alarm=None), np.full(11, np.nan)) == {"bound_instants": 0}
+
+
+def test_a_bound_has_to_answer_in_every_row_after_the_alarm() -> None:
+    with pytest.raises(ValueError, match="toy did not answer in every row of toy/1 after its alarm"):
+        bound(bearing("toy/1", TENS, alarm=2), np.where(TENS == 50, np.nan, REAL))
+
+
+CLASSES = ("healthy", "outer_race", "ball")
+
+
+def windows_of(rows: list[tuple[str, int, int, list[float]]]) -> tuple[Records, Double]:
+    """Bearing, record, real class and the probabilities that a classifier gave to one window."""
+    names, records, targets, answers = zip(*rows, strict=True)
+    inputs = np.zeros((len(rows), 1), dtype=np.float32)
+    return Records(inputs, np.array(targets), np.array(names), np.array(records), CLASSES), np.array(answers)
+
+
+def faults(rows: list[tuple[str, int, int, list[float]]]) -> dict[tuple[str, str], float]:
+    return {(m.bearing, m.metric): m.value for m in fault_scores(TAG, *windows_of(rows))}
+
+
+def test_the_windows_of_a_record_answer_together() -> None:
+    """Two of the three windows say that it is healthy, and the average says that it is not."""
+    found = faults(
+        [
+            ("toy/1", 0, 1, [0.5, 0.4, 0.1]),
+            ("toy/1", 0, 1, [0.5, 0.4, 0.1]),
+            ("toy/1", 0, 1, [0.0, 1.0, 0.0]),
+            ("toy/1", 1, 1, [0.9, 0.1, 0.0]),
+            ("toy/2", 0, 0, [0.8, 0.1, 0.1]),
+        ]
+    )
+    counts = {key: value for key, value in found.items() if key[1].startswith("count")}
+    assert counts == {
+        ("toy/1", "count_outer_race_as_outer_race"): 1,
+        ("toy/1", "count_outer_race_as_healthy"): 1,
+        ("toy/2", "count_healthy_as_healthy"): 1,
+    }
+    assert found["toy/1", "log_loss"] == pytest.approx(-(math.log(0.6) + math.log(0.1)) / 2)
+    assert found["toy/2", "log_loss"] == pytest.approx(-math.log(0.8))
+
+
+def test_the_area_of_each_class_is_that_of_its_records_with_an_interval_of_bearings() -> None:
+    rng = np.random.default_rng(0)
+    rows = [
+        (f"toy/{number}", record, number % 2, rng.dirichlet([2, 1 + 2 * (number % 2), 1]).tolist())
+        for number in range(8)
+        for record in range(12)
+    ]
+    found = faults(rows)
+    real = np.array([target == 1 for _, _, target, _ in rows])
+    given = np.array([answer[1] for *_, answer in rows])
+    area = found["*", "pr_auc_outer_race"]
+    assert area == pytest.approx(average_precision(real, given)[0])
+    assert found["*", "pr_auc_outer_race_low"] < area < found["*", "pr_auc_outer_race_high"]
+    assert found["*", "positives_outer_race"] == 0.5
+    assert found["*", "positives_ball"] == 0  # nothing to find, and therefore no area
+    assert ("*", "pr_auc_ball") not in found
+
+
+def test_being_sure_and_wrong_costs_a_lot_and_not_everything() -> None:
+    found = faults([("toy/1", 0, 2, [1.0, 0.0, 0.0])])
+    assert found["toy/1", "log_loss"] == pytest.approx(math.log(1e6))
+
+
+def test_classes_that_cannot_be_compared_are_an_error() -> None:
+    test, answers = windows_of([("toy/1", 0, -1, [1.0, 0.0, 0.0])])
+    with pytest.raises(ValueError, match="without its real label"):
+        fault_scores(TAG, test, answers)
+    with pytest.raises(ValueError, match="2 answers for 1 rows"):
+        fault_scores(TAG, test, np.zeros((2, 3)))
