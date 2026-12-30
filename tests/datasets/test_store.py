@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, fields, replace
 from pathlib import Path
+from typing import BinaryIO
 
 import numpy as np
 import polars as pl
@@ -10,7 +11,7 @@ import pytest
 import support
 from neurophm.config import UserError
 from neurophm.contracts.datasets import RecordRow, RecordSink
-from neurophm.datasets._store import Store, StoreWriter
+from neurophm.datasets._store import Store, StoreWriter, pending
 
 ROW = replace(support.ROW, bearing="toy/1-1", samples=4, columns=(0,), channels=("x",), speed_hz=30.0)
 
@@ -69,7 +70,7 @@ def test_a_trial_stands_for_all_its_bearings(tmp_path: Path) -> None:
 
 def test_missing_data_say_where_they_were_looked_for(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NEUROPHM_DATA", str(tmp_path / "elsewhere"))
-    with pytest.raises(UserError, match=r"no converted files of 'toy' in .*/elsewhere/toy.*NEUROPHM_DATA"):
+    with pytest.raises(UserError, match=r"no converted files of 'toy' in .*/elsewhere/toy.*NEUROPHM_DATA.*convert"):
         Store("toy")
 
 
@@ -145,7 +146,8 @@ def test_the_writer_is_what_the_datasets_expect(tmp_path: Path) -> None:
         ({"samples": 0}, "0 samples"),
         ({"columns": (3,)}, "columns .3,. is not in the matrix"),
         ({"columns": (0, 1)}, "2 columns for 1 channels"),
-        ({"minute": float("nan")}, "minutes do not grow"),
+        ({"minute": float("nan")}, "record 1 has no minute"),
+        ({"minute": float("inf")}, "record 1 has no minute"),
     ],
 )
 def test_a_row_that_contradicts_its_matrix_is_rejected(
@@ -157,6 +159,71 @@ def test_a_row_that_contradicts_its_matrix_is_rejected(
     with pytest.raises(ValueError, match=message):
         writer.trial("1", samples, [ROW, replace(second, **changes)])
     assert not (tmp_path / "toy" / "signals" / "1.npy").exists()
+
+
+def test_a_bearing_with_one_record_also_needs_its_minute(tmp_path: Path) -> None:
+    samples, _ = shared_trial()
+    with pytest.raises(ValueError, match=r"toy/1-1: record 0 has no minute"):
+        StoreWriter("toy", tmp_path).trial("1", samples, [replace(ROW, minute=float("nan"))])
+
+
+def two_trials(folder: Path, made_from: str | None, *, cut: bool = False) -> tuple[list[str], str | None]:
+    """The trials that had to be written, and the fingerprint of the store unless the conversion is cut."""
+    writer = StoreWriter("toy", folder, made_from)
+    samples, rows = shared_trial()
+    trials = {"1": rows, "2": [replace(ROW, trial="2", bearing="toy/2")]}
+    written: list[str] = []
+    for name, records in trials.items():
+        if pending(writer, name):
+            writer.trial(name, samples, records, scale=0.1 + 0.2)
+            written.append(name)
+        if cut:
+            return written, None
+    return written, writer.close().sha256
+
+
+def test_a_conversion_that_is_cut_goes_on_and_gives_the_same(tmp_path: Path) -> None:
+    whole = two_trials(tmp_path / "whole", "these files")
+    assert two_trials(tmp_path / "cut", "these files", cut=True) == (["1"], None)
+    assert two_trials(tmp_path / "cut", "these files") == (["2"], whole[1])
+    assert two_trials(tmp_path / "cut", "these files") == ([], whole[1])
+    np.testing.assert_array_equal(
+        Store("toy", tmp_path / "cut").signal(0).samples, Store("toy", tmp_path / "whole").signal(0).samples
+    )
+
+
+def test_a_trial_is_only_kept_if_it_comes_from_the_same_and_nobody_changed_it(tmp_path: Path) -> None:
+    whole = two_trials(tmp_path, "these files")
+    assert two_trials(tmp_path, "other files")[0] == ["1", "2"]
+    assert two_trials(tmp_path, None)[0] == ["1", "2"], "whoever does not say where they come from writes them again"
+    assert two_trials(tmp_path, "other files")[0] == ["1", "2"], "and nothing is left of what they came from before"
+    matrix = tmp_path / "toy" / "signals" / "2.npy"
+    content = matrix.read_bytes()
+    matrix.write_bytes(content[:-1] + bytes([content[-1] ^ 1]))
+    assert two_trials(tmp_path, "other files") == (["2"], whole[1])
+
+
+def test_the_store_can_be_read_until_something_changes(tmp_path: Path) -> None:
+    two_trials(tmp_path, "these files")
+    writer = StoreWriter("toy", tmp_path, "these files")
+    assert writer.has("1")
+    assert len(Store("toy", tmp_path).table) == 5
+
+
+def test_a_cut_while_a_trial_is_written_leaves_the_one_before(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def cut(output: BinaryIO, samples: np.ndarray) -> None:
+        output.write(samples.tobytes()[:7])
+        raise KeyboardInterrupt
+
+    writer = StoreWriter("toy", tmp_path, "these files")
+    samples, rows = shared_trial()
+    writer.trial("1", samples, rows)
+    monkeypatch.setattr(np, "save", cut)
+    with pytest.raises(KeyboardInterrupt):
+        writer.trial("2", samples, [replace(ROW, trial="2", bearing="toy/2")])
+    assert sorted(path.name for path in (tmp_path / "toy" / "signals").iterdir()) == ["1.npy", "1.parquet"]
+    with pytest.raises(UserError, match="no converted files"):
+        Store("toy", tmp_path)
 
 
 def test_the_name_of_a_trial_cannot_leave_the_folder(tmp_path: Path) -> None:

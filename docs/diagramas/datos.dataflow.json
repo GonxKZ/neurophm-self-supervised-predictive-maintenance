@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "De los originales al formato común",
+    "viewBox": [1076, 500],
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" }
+  },
+  "stages": [
+    { "label": "Origen" },
+    { "label": "Copia local" },
+    { "label": "Comprobación" },
+    { "label": "Conversión" },
+    { "label": "Formato común" }
+  ],
+  "nodes": [
+    { "id": "servers", "type": "external", "label": "Servidores", "sublabel": "NASA, Zenodo…", "stage": 0, "row": 0, "tag": "siete conjuntos" },
+    { "id": "originals", "type": "database", "label": "Originales", "sublabel": "sin abrir", "stage": 1, "row": 0, "tag": "original/" },
+    { "id": "elsewhere", "type": "database", "label": "Otra carpeta", "sublabel": "solo se lee", "stage": 1, "row": 2, "tag": "--from" },
+    { "id": "check", "type": "security", "label": "SHA-256", "sublabel": "de cada archivo", "stage": 2, "row": 1, "tag": "_download.py" },
+    { "id": "module", "type": "backend", "label": "Módulo", "sublabel": "uno por conjunto", "stage": 3, "row": 1, "tag": "ims.py, hust.py…" },
+    { "id": "signals", "type": "database", "label": "Matrices", "sublabel": "una por ensayo", "stage": 4, "row": 0, "tag": "signals/*.npy" },
+    { "id": "records", "type": "database", "label": "Registros", "sublabel": "una fila cada uno", "stage": 4, "row": 1, "tag": "records.parquet" },
+    { "id": "manifest", "type": "security", "label": "Manifiesto", "sublabel": "el último", "stage": 4, "row": 2, "tag": "manifest.json" }
+  ],
+  "flows": [
+    { "id": "download", "from": "servers", "to": "originals", "label": "download", "variant": "emphasis" },
+    { "id": "all-files", "from": "originals", "to": "check", "label": "convert", "variant": "emphasis" },
+    { "id": "from-folder", "from": "elsewhere", "to": "check", "label": "convert", "variant": "default" },
+    { "id": "accepted", "from": "check", "to": "module", "label": "si cuadran", "variant": "security" },
+    { "id": "matrix", "from": "module", "to": "signals", "label": "matriz", "variant": "emphasis" },
+    { "id": "rows", "from": "module", "to": "records", "label": "filas", "variant": "emphasis", "labelAt": [880, 260] },
+    { "id": "closing", "from": "module", "to": "manifest", "label": "al acabar", "variant": "security" }
+  ]
+}
