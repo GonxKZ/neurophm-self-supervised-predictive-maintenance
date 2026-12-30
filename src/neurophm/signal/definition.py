@@ -78,7 +78,7 @@ class Packets:
 
 @dataclass(frozen=True, slots=True)
 class Cleaning:
-    """Soft threshold on the wavelet coefficients. It hides the faults and is here to be compared."""
+    """Soft threshold on the wavelet coefficients. It hides part of a fault and is only here to be compared."""
 
     wavelet: str = "db8"
     level: int = 5

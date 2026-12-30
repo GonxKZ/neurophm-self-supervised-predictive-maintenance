@@ -1,0 +1,712 @@
+{
+  "command": "python benchmarks/chain.py lines MATRICES lines.json --hust RECORDINGS",
+  "commit": "5733ac58366d45af8fbbbd7710504ffae0859ae1",
+  "changed": false,
+  "signal_version": "09de54fdb9df0da5907d2b8ec03deb4851fe851f131d53bddd7fbe8bde332ea9",
+  "machine": {
+    "processor": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+    "threads": 16
+  },
+  "versions": {
+    "python": "3.12.14",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "PyWavelets": "1.10.0"
+  },
+  "data": {
+    "MATRICES": "b170af238de9e5ad3b4605b925c06dc40590d13b43da6ec649c45bc62d0837d3",
+    "RECORDINGS": "565bbfc7772c2df3bf3e820902c588e6c41d07d491033356683051b8223865f6"
+  },
+  "conditions": {
+    "before": {
+      "load": 82.5,
+      "mhz": 1397.3,
+      "watts": 9.998
+    },
+    "after": {
+      "load": 71.0,
+      "mhz": 977.2,
+      "watts": 10.016
+    }
+  },
+  "seconds": 199.6,
+  "hust": {
+    "outer": {
+      "right": 14,
+      "of": 15,
+      "wrong": {
+        "O800": "inner"
+      }
+    },
+    "inner": {
+      "right": 15,
+      "of": 15,
+      "wrong": {}
+    },
+    "ball": {
+      "right": 12,
+      "of": 12,
+      "wrong": {}
+    }
+  },
+  "bearings": {
+    "xjtu/1_1": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.481,
+          "most_healthy": 0.63,
+          "end": 1.399
+        },
+        "low": {
+          "healthy": 0.41,
+          "most_healthy": 0.535,
+          "end": 1.52
+        },
+        "middle": {
+          "healthy": 0.252,
+          "most_healthy": 0.288,
+          "end": 1.277
+        },
+        "high": {
+          "healthy": 0.339,
+          "most_healthy": 0.451,
+          "end": 0.679
+        },
+        "hampel": {
+          "healthy": 0.458,
+          "most_healthy": 0.604,
+          "end": 1.385
+        },
+        "cleaning": {
+          "healthy": 0.354,
+          "most_healthy": 0.456,
+          "end": 1.231
+        },
+        "quarter": {
+          "healthy": 0.175,
+          "most_healthy": 0.288,
+          "end": 0.861
+        },
+        "record": {
+          "healthy": 0.798,
+          "most_healthy": 0.855,
+          "end": 1.507
+        }
+      }
+    },
+    "xjtu/1_2": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.278,
+          "most_healthy": 0.331,
+          "end": 1.037
+        },
+        "low": {
+          "healthy": 0.24,
+          "most_healthy": 0.306,
+          "end": 1.076
+        },
+        "middle": {
+          "healthy": 0.309,
+          "most_healthy": 0.385,
+          "end": 0.682
+        },
+        "high": {
+          "healthy": 0.26,
+          "most_healthy": 0.289,
+          "end": 0.376
+        },
+        "hampel": {
+          "healthy": 0.272,
+          "most_healthy": 0.324,
+          "end": 1.032
+        },
+        "cleaning": {
+          "healthy": 0.248,
+          "most_healthy": 0.317,
+          "end": 0.947
+        },
+        "quarter": {
+          "healthy": 0.119,
+          "most_healthy": 0.205,
+          "end": 0.271
+        },
+        "record": {
+          "healthy": 0.827,
+          "most_healthy": 0.897,
+          "end": 1.335
+        }
+      }
+    },
+    "xjtu/1_3": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.321,
+          "most_healthy": 0.44,
+          "end": 1.176
+        },
+        "low": {
+          "healthy": 0.361,
+          "most_healthy": 0.46,
+          "end": 1.213
+        },
+        "middle": {
+          "healthy": 0.218,
+          "most_healthy": 0.259,
+          "end": 0.848
+        },
+        "high": {
+          "healthy": 0.232,
+          "most_healthy": 0.25,
+          "end": 0.508
+        },
+        "hampel": {
+          "healthy": 0.331,
+          "most_healthy": 0.405,
+          "end": 1.166
+        },
+        "cleaning": {
+          "healthy": 0.261,
+          "most_healthy": 0.329,
+          "end": 1.069
+        },
+        "quarter": {
+          "healthy": 0.163,
+          "most_healthy": 0.241,
+          "end": 0.425
+        },
+        "record": {
+          "healthy": 0.674,
+          "most_healthy": 0.757,
+          "end": 1.587
+        }
+      }
+    },
+    "xjtu/2_2": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.245,
+          "most_healthy": 0.3,
+          "end": 1.49
+        },
+        "low": {
+          "healthy": 0.222,
+          "most_healthy": 0.294,
+          "end": 1.581
+        },
+        "middle": {
+          "healthy": 0.205,
+          "most_healthy": 0.29,
+          "end": 0.976
+        },
+        "high": {
+          "healthy": 0.247,
+          "most_healthy": 0.279,
+          "end": 0.595
+        },
+        "hampel": {
+          "healthy": 0.221,
+          "most_healthy": 0.3,
+          "end": 1.494
+        },
+        "cleaning": {
+          "healthy": 0.334,
+          "most_healthy": 0.376,
+          "end": 1.341
+        },
+        "quarter": {
+          "healthy": 0.062,
+          "most_healthy": 0.153,
+          "end": 0.695
+        },
+        "record": {
+          "healthy": 0.954,
+          "most_healthy": 0.981,
+          "end": 1.889
+        }
+      }
+    },
+    "xjtu/2_4": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.314,
+          "most_healthy": 0.383,
+          "end": 1.133
+        },
+        "low": {
+          "healthy": 0.313,
+          "most_healthy": 0.408,
+          "end": 1.108
+        },
+        "middle": {
+          "healthy": 0.246,
+          "most_healthy": 0.331,
+          "end": 0.548
+        },
+        "high": {
+          "healthy": 0.244,
+          "most_healthy": 0.284,
+          "end": 0.301
+        },
+        "hampel": {
+          "healthy": 0.315,
+          "most_healthy": 0.372,
+          "end": 1.121
+        },
+        "cleaning": {
+          "healthy": 0.261,
+          "most_healthy": 0.309,
+          "end": 0.96
+        },
+        "quarter": {
+          "healthy": 0.114,
+          "most_healthy": 0.15,
+          "end": 0.1
+        },
+        "record": {
+          "healthy": 1.106,
+          "most_healthy": 1.184,
+          "end": 1.676
+        }
+      }
+    },
+    "xjtu/2_5": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.475,
+          "most_healthy": 0.514,
+          "end": 1.45
+        },
+        "low": {
+          "healthy": 0.451,
+          "most_healthy": 0.535,
+          "end": 1.527
+        },
+        "middle": {
+          "healthy": 0.269,
+          "most_healthy": 0.367,
+          "end": 0.846
+        },
+        "high": {
+          "healthy": 0.364,
+          "most_healthy": 0.441,
+          "end": 0.723
+        },
+        "hampel": {
+          "healthy": 0.478,
+          "most_healthy": 0.516,
+          "end": 1.425
+        },
+        "cleaning": {
+          "healthy": 0.349,
+          "most_healthy": 0.389,
+          "end": 1.279
+        },
+        "quarter": {
+          "healthy": 0.268,
+          "most_healthy": 0.395,
+          "end": 1.07
+        },
+        "record": {
+          "healthy": 1.192,
+          "most_healthy": 1.23,
+          "end": 2.276
+        }
+      }
+    },
+    "xjtu/3_1": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.224,
+          "most_healthy": 0.244,
+          "end": 1.579
+        },
+        "low": {
+          "healthy": 0.225,
+          "most_healthy": 0.246,
+          "end": 1.577
+        },
+        "middle": {
+          "healthy": 0.22,
+          "most_healthy": 0.251,
+          "end": 1.069
+        },
+        "high": {
+          "healthy": 0.213,
+          "most_healthy": 0.274,
+          "end": 0.523
+        },
+        "hampel": {
+          "healthy": 0.217,
+          "most_healthy": 0.249,
+          "end": 1.564
+        },
+        "cleaning": {
+          "healthy": 0.244,
+          "most_healthy": 0.29,
+          "end": 1.116
+        },
+        "quarter": {
+          "healthy": 0.077,
+          "most_healthy": 0.161,
+          "end": 0.872
+        },
+        "record": {
+          "healthy": 0.861,
+          "most_healthy": 1.026,
+          "end": 1.845
+        }
+      }
+    },
+    "xjtu/3_5": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.724,
+          "most_healthy": 1.274,
+          "end": 1.164
+        },
+        "low": {
+          "healthy": 0.834,
+          "most_healthy": 1.26,
+          "end": 1.142
+        },
+        "middle": {
+          "healthy": 0.405,
+          "most_healthy": 0.922,
+          "end": 0.698
+        },
+        "high": {
+          "healthy": 0.253,
+          "most_healthy": 0.538,
+          "end": 0.492
+        },
+        "hampel": {
+          "healthy": 0.738,
+          "most_healthy": 1.257,
+          "end": 1.162
+        },
+        "cleaning": {
+          "healthy": 0.559,
+          "most_healthy": 1.016,
+          "end": 0.908
+        },
+        "quarter": {
+          "healthy": 0.402,
+          "most_healthy": 0.945,
+          "end": 0.653
+        },
+        "record": {
+          "healthy": 1.51,
+          "most_healthy": 1.711,
+          "end": 1.457
+        }
+      }
+    },
+    "xjtu/2_1": {
+      "part": "inner",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.228,
+          "most_healthy": 0.323,
+          "end": 0.909
+        },
+        "low": {
+          "healthy": 0.236,
+          "most_healthy": 0.266,
+          "end": 0.903
+        },
+        "middle": {
+          "healthy": 0.231,
+          "most_healthy": 0.244,
+          "end": 0.495
+        },
+        "high": {
+          "healthy": 0.201,
+          "most_healthy": 0.253,
+          "end": 0.339
+        },
+        "hampel": {
+          "healthy": 0.24,
+          "most_healthy": 0.295,
+          "end": 0.873
+        },
+        "cleaning": {
+          "healthy": 0.233,
+          "most_healthy": 0.318,
+          "end": 0.773
+        },
+        "quarter": {
+          "healthy": 0.117,
+          "most_healthy": 0.172,
+          "end": 0.573
+        },
+        "record": {
+          "healthy": 0.653,
+          "most_healthy": 0.781,
+          "end": 1.775
+        }
+      }
+    },
+    "xjtu/3_3": {
+      "part": "inner",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.704,
+          "most_healthy": 0.763,
+          "end": 0.841
+        },
+        "low": {
+          "healthy": 0.862,
+          "most_healthy": 0.939,
+          "end": 0.918
+        },
+        "middle": {
+          "healthy": 0.216,
+          "most_healthy": 0.263,
+          "end": 0.661
+        },
+        "high": {
+          "healthy": 0.231,
+          "most_healthy": 0.254,
+          "end": 0.354
+        },
+        "hampel": {
+          "healthy": 0.704,
+          "most_healthy": 0.751,
+          "end": 0.83
+        },
+        "cleaning": {
+          "healthy": 0.408,
+          "most_healthy": 0.472,
+          "end": 0.581
+        },
+        "quarter": {
+          "healthy": 0.382,
+          "most_healthy": 0.539,
+          "end": 0.378
+        },
+        "record": {
+          "healthy": 0.719,
+          "most_healthy": 0.747,
+          "end": 1.622
+        }
+      }
+    },
+    "xjtu/3_4": {
+      "part": "inner",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.501,
+          "most_healthy": 0.59,
+          "end": 1.124
+        },
+        "low": {
+          "healthy": 0.204,
+          "most_healthy": 0.288,
+          "end": 1.228
+        },
+        "middle": {
+          "healthy": 0.454,
+          "most_healthy": 0.513,
+          "end": 0.731
+        },
+        "high": {
+          "healthy": 0.658,
+          "most_healthy": 0.741,
+          "end": 0.489
+        },
+        "hampel": {
+          "healthy": 0.458,
+          "most_healthy": 0.471,
+          "end": 1.125
+        },
+        "cleaning": {
+          "healthy": 0.392,
+          "most_healthy": 0.468,
+          "end": 0.888
+        },
+        "quarter": {
+          "healthy": 0.245,
+          "most_healthy": 0.31,
+          "end": 0.415
+        },
+        "record": {
+          "healthy": 0.796,
+          "most_healthy": 0.841,
+          "end": 1.528
+        }
+      }
+    },
+    "ims1": {
+      "part": "inner",
+      "right": 9,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.219,
+          "most_healthy": 0.262,
+          "end": 0.584
+        },
+        "low": {
+          "healthy": 0.23,
+          "most_healthy": 0.331,
+          "end": 0.357
+        },
+        "middle": {
+          "healthy": 0.224,
+          "most_healthy": 0.275,
+          "end": 0.74
+        },
+        "high": {
+          "healthy": 0.212,
+          "most_healthy": 0.26,
+          "end": 0.274
+        },
+        "hampel": {
+          "healthy": 0.205,
+          "most_healthy": 0.276,
+          "end": 0.414
+        },
+        "cleaning": {
+          "healthy": 0.184,
+          "most_healthy": 0.209,
+          "end": 0.256
+        },
+        "quarter": {
+          "healthy": 0.162,
+          "most_healthy": 0.19,
+          "end": 0.085
+        },
+        "record": {
+          "healthy": 0.208,
+          "most_healthy": 0.283,
+          "end": 0.291
+        }
+      }
+    },
+    "ims2": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.28,
+          "most_healthy": 0.384,
+          "end": 1.325
+        },
+        "low": {
+          "healthy": 0.259,
+          "most_healthy": 0.314,
+          "end": 1.058
+        },
+        "middle": {
+          "healthy": 0.231,
+          "most_healthy": 0.306,
+          "end": 1.161
+        },
+        "high": {
+          "healthy": 0.411,
+          "most_healthy": 0.496,
+          "end": 1.055
+        },
+        "hampel": {
+          "healthy": 0.262,
+          "most_healthy": 0.355,
+          "end": 1.113
+        },
+        "cleaning": {
+          "healthy": 0.234,
+          "most_healthy": 0.315,
+          "end": 1.005
+        },
+        "quarter": {
+          "healthy": 0.136,
+          "most_healthy": 0.206,
+          "end": 0.173
+        },
+        "record": {
+          "healthy": 0.543,
+          "most_healthy": 0.731,
+          "end": 0.66
+        }
+      }
+    },
+    "ims3": {
+      "part": "outer",
+      "right": 10,
+      "of": 10,
+      "heights": {
+        "whole": {
+          "healthy": 0.255,
+          "most_healthy": 0.334,
+          "end": 1.158
+        },
+        "low": {
+          "healthy": 0.239,
+          "most_healthy": 0.336,
+          "end": 0.979
+        },
+        "middle": {
+          "healthy": 0.238,
+          "most_healthy": 0.303,
+          "end": 1.045
+        },
+        "high": {
+          "healthy": 0.238,
+          "most_healthy": 0.37,
+          "end": 1.048
+        },
+        "hampel": {
+          "healthy": 0.259,
+          "most_healthy": 0.363,
+          "end": 1.127
+        },
+        "cleaning": {
+          "healthy": 0.233,
+          "most_healthy": 0.352,
+          "end": 0.774
+        },
+        "quarter": {
+          "healthy": 0.117,
+          "most_healthy": 0.249,
+          "end": 0.178
+        },
+        "record": {
+          "healthy": 0.5,
+          "most_healthy": 0.655,
+          "end": 0.686
+        }
+      }
+    }
+  }
+}

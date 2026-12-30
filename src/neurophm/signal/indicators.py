@@ -41,8 +41,8 @@ def indicators(signal: Signal, geometry: Geometry | None = None, *, entropy: boo
     """What cannot be measured is NaN.
 
     A flat channel and a short record only have their RMS, and a channel with something that is not a number has
-    nothing. The lines of a fault need the geometry, the nominal speed and some twenty turns. The entropy costs as much
-    as all the others together.
+    nothing. The lines of a fault need the geometry, the nominal speed and some twenty turns. The entropy costs from
+    twice to twenty times as much as all the others together.
     """
     names = _PLAIN + _ENTROPIES if entropy else _PLAIN
     values = np.full((len(signal.channels), len(names)), np.nan)

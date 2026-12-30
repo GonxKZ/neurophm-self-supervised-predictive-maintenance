@@ -80,8 +80,8 @@ def packet_energies(x: Real, by: Packets = PACKETS) -> Real:
 def clean(x: Real, by: Cleaning = CLEANING) -> Real:
     """Removes what the universal threshold of Donoho and Johnstone takes for noise.
 
-    It also removes more than half of the line of a fault that is starting, so nothing in the package uses it:
-    `docs/senal.md` compares the two.
+    It also takes more than a third of the line of a fault, so nothing in the package uses it: `docs/senal.md` compares
+    the two.
     """
     whole, *details = cast("list[Real]", pywt.wavedec(x, by.wavelet, mode="symmetric", level=by.level, axis=-1))
     noise = np.median(np.abs(details[-1]), axis=-1, keepdims=True) / by.gaussian
