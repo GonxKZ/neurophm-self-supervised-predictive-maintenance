@@ -7,10 +7,13 @@
 
 The process that works on a run holds a lock on its folder. The system releases it when the process dies, and that is
 how a run that says "running" is known to be dead.
+
+results/<topic>/<id>/ has a copy of what backs a table: all of it but the units, and compressed if it is large.
 """
 
 import csv
 import fcntl
+import gzip
 import io
 import json
 import math
@@ -42,6 +45,7 @@ _PACKAGE = Path(__file__).parent
 _PROTOCOL = Path("protocol")  # in the current folder, as the data and the runs
 _RECORD, _UNITS, _MEASURES, _METRICS = "run.json", "units", "measures.csv", "metrics.jsonl"
 _UNIT = re.compile(r"[a-z0-9][a-z0-9_.=-]*(/[a-z0-9][a-z0-9_.=-]*)*")
+_LARGE = 500_000  # bytes: Git keeps every file for ever, and one of these shrinks to a tenth
 
 
 class Run:
@@ -176,6 +180,51 @@ def all_runs() -> list[tuple[Path, RunRecord | None]]:
 
 def read_run(directory: Path) -> RunRecord:
     return read_json(directory / _RECORD, RunRecord)
+
+
+def read_measures(*directories: Path) -> list[Measure]:
+    """What several runs measured, all together. Something that was measured twice has to have given the same."""
+    found: dict[Measure, tuple[float, Path]] = {}
+    for directory in directories:
+        for measure in _lines(directory):
+            line = measure._replace(value=0.0)
+            value, where = found.setdefault(line, (measure.value, directory))
+            if not math.isclose(value, measure.value, rel_tol=1e-9, abs_tol=1e-12):
+                raise UserError(
+                    f"{where.name} and {directory.name} disagree about the {line.metric} of {line.method} in "
+                    f"{line.bearing}, {line.split}: {value:g} and {measure.value:g}"
+                )
+    return [line._replace(value=value) for line, (value, _) in found.items()]
+
+
+def publish(directory: Path, folder: Path) -> Path:
+    """Copies what backs a table to its own folder in `folder`: neither weights nor predictions."""
+    copy = folder / directory.name
+    if copy.exists():
+        raise UserError(f"{copy} is already there")
+    for name in (_METRICS, _MEASURES, _RECORD):  # the record goes last: without it, the folder is not a run
+        if name == _METRICS and not (directory / name).is_file():
+            continue  # it trained nothing
+        with explaining(directory / name):
+            content = (directory / name).read_bytes()
+        large = len(content) > _LARGE
+        with replacing(copy / (f"{name}.gz" if large else name)) as file:
+            file.write(gzip.compress(content, mtime=0) if large else content)
+    return copy
+
+
+def _lines(directory: Path) -> list[Measure]:
+    path = directory / _MEASURES
+    packed = directory / f"{_MEASURES}.gz"
+    with explaining(path):
+        content = gzip.decompress(packed.read_bytes()) if packed.is_file() else path.read_bytes()
+        columns, *rows = csv.reader(io.StringIO(content.decode()))
+        if tuple(columns) != Measure._fields:
+            raise UserError(f"its columns are {', '.join(columns)}")
+        return [
+            Measure(method, int(seed), split, bearing, metric, float(value), int(labels), int(draw), setting)
+            for method, seed, split, bearing, metric, value, labels, draw, setting in rows
+        ]
 
 
 def _start(new: RunRecord, minutes: float | None) -> Run:

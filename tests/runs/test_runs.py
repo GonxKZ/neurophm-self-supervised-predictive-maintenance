@@ -1,5 +1,6 @@
 """What a run leaves on disk, also when it is cut."""
 
+import gzip
 import json
 import signal
 import subprocess
@@ -442,3 +443,51 @@ def test_a_folder_that_is_not_a_run_is_listed_without_its_record(folder: Path) -
     assert [(directory.name, record) for directory, record in all_runs()] == [("20260101-000000-old", None)]
     with open_run(FILE, ORDER) as run:
         assert run.directory.name != "20260101-000000-old"
+
+
+def test_what_is_published_is_read_as_the_run_itself(tmp_path: Path) -> None:
+    with open_run(FILE, ORDER) as run:
+        run.log("line/seed-0", 1, {"loss": 2.0})
+        run.measure("line/seed-0", rows(1.0))
+    copy = runs.publish(run.directory, tmp_path / "results" / "topic")
+    assert copy == tmp_path / "results" / "topic" / run.directory.name
+    assert sorted(path.name for path in copy.iterdir()) == [
+        "measures.csv",
+        "metrics.jsonl",
+        "run.json",
+    ]  # not the units
+    assert runs.read_run(copy) == run.record
+    assert runs.read_measures(copy) == runs.read_measures(run.directory) == rows(1.0)
+    with pytest.raises(UserError, match=f"{copy} is already there"):
+        runs.publish(run.directory, tmp_path / "results" / "topic")
+
+
+def test_a_large_file_is_published_compressed_and_always_the_same(tmp_path: Path) -> None:
+    """A hook of this repository rejects files of more than one megabyte."""
+    many = [Measure("toy", 0, "bench/a", f"toy/{bearing}", "mae_256", bearing / 7) for bearing in range(20_000)]
+    with open_run(FILE, ORDER) as run:
+        run.measure("line/seed-0", many)
+    copies = [runs.publish(run.directory, tmp_path / name) for name in ("one", "two")]
+    assert sorted(path.name for path in copies[0].iterdir()) == ["measures.csv.gz", "run.json"]  # nothing was trained
+    packed = [(copy / "measures.csv.gz").read_bytes() for copy in copies]
+    assert packed[0] == packed[1]
+    assert gzip.decompress(packed[0]) == (run.directory / "measures.csv").read_bytes()
+    assert runs.read_measures(copies[0]) == many
+
+
+def test_two_runs_may_repeat_a_measure_and_not_contradict_it() -> None:
+    directories: list[Path] = []
+    for value in (2.5, 2.5 + 1e-12, 2.6):
+        with open_run(FILE, ORDER) as run:
+            run.measure("line/seed-0", rows(value))
+        directories.append(run.directory)
+    assert runs.read_measures(*directories[:2]) == rows(2.5)
+    names = f"{directories[0].name} and {directories[2].name}"
+    with pytest.raises(UserError, match=f"{names} disagree about the mae_256 of toy in toy/1, bench/a: 2.5 and 2.6"):
+        runs.read_measures(*directories)
+
+
+def test_a_file_of_measures_with_other_columns_is_explained(tmp_path: Path) -> None:
+    (tmp_path / "measures.csv").write_text("method,value\nline,3\n")
+    with pytest.raises(UserError, match=r"measures\.csv: its columns are method, value"):
+        runs.read_measures(tmp_path)
