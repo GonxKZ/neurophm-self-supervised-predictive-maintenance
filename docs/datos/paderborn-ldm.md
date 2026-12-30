@@ -43,7 +43,7 @@ En cada casilla, el minuto en que salta la alarma y, entre paréntesis, los que 
 
 - **Saltarse el calentamiento hace falta, y no solo en B01.** Sin eso, B05 da la alarma en el minuto 16 con dos horas y media por delante. En B03 y B11, que empiezan ya a su velocidad, no cambia nada.
 - **Corregir por el giro casi no cambia la alarma.** Salta en el mismo minuto en tres ensayos, y en los otros dos se mueve 0,3 y 1,6 minutos. Los cuatro nuevos no dan ninguna razón para el exponente 1 que se eligió con B01, y tampoco lo desmienten.
-- **En B12 la excepción puede estar tapando un aviso.** Ahí no hay calentamiento. Hacia el minuto 11 la vibración se multiplica por más de dos con el mismo giro, y nadie ha dicho por qué. La excepción empieza a contar justo antes, así que toma por sano ese nivel más alto.
+- **En B12 la excepción puede estar tapando un aviso.** Ahí no hay calentamiento. En el minuto 12 la vibración se multiplica por más de dos con el mismo giro y la misma carga, y el documento del ensayo no dice por qué. La excepción empieza a contar un poco antes, así que toma por sano ese nivel más alto.
 - **B11 avisa muy pronto.** Su nivel se dobla hacia el minuto 190 y ya no baja, pero el ensayo sigue otras cinco horas y media.
 - **Con B01 y B12 el modelo exportado no daría la alarma.** Exige que el nivel no llegue a doblarse en el arranque sano, y se multiplica por 2,1 en B01 y por 3,4 en B12. Contestaría `unknown`.
 

@@ -49,6 +49,7 @@ Las dos dan los mismos archivos convertidos. La de GitHub la prepara su servidor
 - **Un rodamiento usa otro separador.** Los CSV separan con comas, menos los del 1_4, que usan punto y coma.
 - **Hay horas mal escritas**, en los registros 2 121 y 2 122 del 1_1. El tiempo sale del número del registro.
 - **El final no es siempre el mismo.** El reto definió el fallo como pasar de 20 g, pero cuatro rodamientos no llegan nunca y otros siguen girando mucho después.
+- **Cuatro rodamientos tocan el tope del acelerómetro**, 48,15 g: el 1_1, el 1_3, el 1_4 y el 2_3. Ahí el golpe de verdad fue más fuerte.
 - **Nadie dice qué se rompió.** Sus autores avisan de que las frecuencias teóricas no encajan con lo que midieron.
 - **La temperatura no se convierte.** Falta en cuatro rodamientos y en otros dos da lecturas imposibles.
 

@@ -22,8 +22,8 @@ Los originales son un RAR de seis partes en MediaFire. El programa saca la direc
 
 - **Los archivos se llaman `1.csv`, `2.csv`… `10.csv`.** Por orden alfabético, el 10 iría detrás del 1. El conversor los ordena por número.
 - **La jaula no se ve en la vibración.** El 1_4 no enseña ninguna línea de avería, y el 2_3, apuntado como jaula, enseña la de la pista exterior. Lo que se puede evaluar es exterior frente a interior.
-- **El 1_4 se rompe sin avisar.** Vibra casi igual al final que al principio, y el último registro salta a 54 g.
-- **El 3_5 no tiene un arranque sano.** Su nivel se triplica entre los minutos 7 y 11, así que lleva su propia excepción en [`protocol/health.toml`](../../protocol/health.toml).
+- **El 1_4 se rompe sin avisar.** Un minuto antes del final vibra poco más que al principio, 0,75 g frente a 0,63, y en el último registro da golpes de 54 g.
+- **El 3_5 no tiene un arranque sano.** Entre los minutos 5 y 12 su nivel se multiplica por más de tres, así que lleva su propia excepción en [`protocol/health.toml`](../../protocol/health.toml).
 - **El giro real es entre un 0,8 y un 2,3 % más lento que el nominal.** Las líneas de avería hay que buscarlas con el giro medido en la señal.
 - **La avería solo se apunta en el último registro**, que es cuando desmontaron el rodamiento.
 

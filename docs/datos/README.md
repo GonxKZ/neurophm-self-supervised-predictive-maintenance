@@ -10,7 +10,7 @@ NeuroPHM lee siete conjuntos públicos. El repositorio no lleva ninguno: lleva e
 | [`hust`](hust.md) | qué pieza falla en un modelo de rodamiento nuevo | 33 | 33 | 99 | 0,2 GB |
 | [`uored`](uored.md) | si eso se sostiene en otro banco | 20 | 20 | 60 | 0,1 GB |
 | [`paderborn-ldm`](paderborn-ldm.md) | vida restante, con un giro que cambia | 5 | 5 | 4 283 | 4,8 GB |
-| [`cmapss`](cmapss.md) | vida restante con cientos de unidades, en su propia tabla | 8 | 1 416 motores | 265 256 | 0,03 GB |
+| [`cmapss`](cmapss.md) | vida restante con cientos de unidades, en su propia tabla | 8 | 1 416 motores | 265 256 | 0,05 GB |
 
 Qué se publica y qué no de cada uno está en el [ADR 004](../adr/004-que-se-publica.md).
 
