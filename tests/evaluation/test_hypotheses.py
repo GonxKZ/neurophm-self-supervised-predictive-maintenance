@@ -224,6 +224,7 @@ def test_removing_the_level_is_told_as_the_error_that_it_adds() -> None:
     assert found.value == pytest.approx(0.25, abs=0.005)  # the half minute that is added to both
     just_more, just_less = (verdict("H5", less_error("H5", 1 / rise, 0.0)).quantities[0] for rise in (1.11, 1.09))
     assert (just_more.passes, just_less.fails) == (True, True)
+    assert (just_more.p, just_less.p) == (0.5**22, 1)  # to add a tenth is to take away one part of eleven
 
 
 @pytest.mark.parametrize(
