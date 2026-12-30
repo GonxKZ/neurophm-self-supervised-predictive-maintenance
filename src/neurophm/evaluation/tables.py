@@ -79,8 +79,8 @@ def stale_pages(root: Path) -> dict[Path, str]:
     """The pages whose tables are not the ones that results/ gives, with the text that they should have."""
     book, stale = _Book(root), dict[Path, str]()
     for page in (*root.glob("README.md"), *sorted((root / "docs").rglob("*.md"))):
-        before = page.read_text(encoding="utf-8")
         with explaining(page):
+            before = page.read_text(encoding="utf-8")
             after = fill(before, book.table)
         if after != before:
             stale[page] = after

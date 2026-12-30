@@ -169,8 +169,8 @@ class Reader:
         return f"{value} {_interval(share_interval(hits, len(happened)), percentage)}"
 
     def _false_alarms(self, cell: Cell) -> str:
-        values = self._find(cell.query, "episodes")
-        found = rate(float(values.means().sum()), sum(values.scored.values()))
+        alarms, hours = (float(self._find(cell.query, name).means().sum()) for name in ("episodes", "healthy_hours"))
+        found = rate(alarms, hours)
         write = _writer(cell)
         return write(found.value) + (f" {_interval((found.low, found.high), write)}" if cell.show == "interval" else "")
 

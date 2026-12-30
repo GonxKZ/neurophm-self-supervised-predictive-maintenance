@@ -167,6 +167,11 @@ def test_a_mistake_in_the_declaration_is_explained(root: Path, right: str, wrong
     refused(root, message)
 
 
+def test_a_page_that_cannot_be_read_is_named(root: Path) -> None:
+    (root / "docs" / "other.md").write_bytes(b"\xff")
+    refused(root, r"other\.md: 'utf-8' codec can't decode")
+
+
 def test_two_runs_that_disagree_are_refused(root: Path) -> None:
     publish(root, "baselines/20270102-000000-again", errors("constant", 40))
     declare(root, TABLE.replace(f'"{RUN}"', f'"{RUN}", "20270102-000000-again"'))

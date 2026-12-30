@@ -122,6 +122,20 @@ def test_false_alarms_are_counted_over_all_the_healthy_hours() -> None:
     assert text(measured("network", values), Cell(ask("false_alarms_per_hour"), show="value")) == "0,0182"
 
 
+def test_the_hours_of_a_bearing_that_two_tasks_score_count_once() -> None:
+    rows = [
+        Measure("network", 0, f"{task}/{fold.name}", bearing, metric, value)
+        for task in ("xjtu-life", "xjtu-condition")
+        for fold in SPLITS.tasks[task]
+        for bearing in fold.test
+        for metric, value in (("healthy_hours", 4.0), ("episodes", 1.0))
+    ]
+    once = ask("false_alarms_per_hour")._replace(splits=("xjtu-life",))
+    both = once._replace(splits=("xjtu-life", "xjtu-condition"))
+    assert text(rows, Cell(once)) == text(rows, Cell(both))
+    assert text(rows, Cell(once, show="value")) == "0,2500"
+
+
 def test_the_c_index_counts_every_pair_once() -> None:
     values: Values = {**LIFE, "pairs_age": lambda at: 10 if at else 90, "ordered_age": lambda at: 5 if at else 90}
     assert text(measured("network", values), Cell(ask("c_index_age"), show="value")) == number((90 + 50) / 190, 2)
