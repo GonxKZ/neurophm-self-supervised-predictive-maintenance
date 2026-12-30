@@ -2,8 +2,7 @@
 
 import logging
 import warnings
-from collections.abc import Generator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from copy import deepcopy
 from pathlib import Path
 from typing import Protocol, cast
@@ -34,8 +33,8 @@ def export(module: nn.Module, example: Tensor, path: Path, *, tolerance: float =
     """Writes ONNX with a free batch size and returns its SHA-256. It fails if ONNX Runtime gives other numbers.
 
     `module` is an encoder, alone or with its head, and `example` a batch of its input. The notes that the exporter
-    leaves in the file are removed: they are a third of it when the encoder is small. `tolerance` is a share of the
-    largest number that the network answers.
+    leaves in the file are removed: they are almost a third of it when the encoder is small. `tolerance` is a share of
+    the largest number that the network answers.
     """
     network = deepcopy(module).cpu().eval()  # the one received stays as it was, perhaps in the middle of its training
     example = example.detach().cpu()
@@ -46,19 +45,8 @@ def export(module: nn.Module, example: Tensor, path: Path, *, tolerance: float =
     return sha256_of(path)
 
 
-@contextmanager
-def _without_shortcuts() -> Generator[None]:
-    """Without gradients, PyTorch works out each layer of a Transformer with an operation that ONNX does not have."""
-    before = torch.backends.mha.get_fastpath_enabled()
-    torch.backends.mha.set_fastpath_enabled(False)
-    try:
-        yield
-    finally:
-        torch.backends.mha.set_fastpath_enabled(before)
-
-
 def _trace(network: nn.Module, example: Tensor) -> bytes:
-    with torch.no_grad(), _without_shortcuts(), warnings.catch_warnings():
+    with torch.no_grad(), warnings.catch_warnings():
         # The recurrent cells keep their weights in a second list too, which changes while they are traced
         warnings.filterwarnings("ignore", r"The tensor attributes .*_flat_weights")
         program = torch.onnx.export(

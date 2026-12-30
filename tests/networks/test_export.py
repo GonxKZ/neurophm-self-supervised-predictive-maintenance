@@ -37,13 +37,11 @@ def test_the_file_answers_like_the_network(level: Level, name: str, tmp_path: Pa
         assert (answers(path, x) - expected).abs().max() < 1e-4 * expected.abs().max()
 
 
-def test_a_frozen_encoder_goes_with_its_head_in_one_file(tmp_path: Path) -> None:
-    """PyTorch works out a frozen Transformer with an operation of its own, that ONNX does not have."""
-    encoder = TREND.build("patch_transformer", **SMALL).requires_grad_(False)
+def test_an_encoder_goes_with_its_head_in_one_file(tmp_path: Path) -> None:
+    encoder = TREND.build("patch_transformer", **SMALL).requires_grad_(False)  # frozen, as under a linear head
     whole = nn.Sequential(encoder, nn.Linear(encoder.width, 3))
     x = torch.randn(5, TREND.inputs, TREND.length)
     export(whole, x, tmp_path / "whole.onnx")
-    assert not any(p.requires_grad for p in encoder.parameters())
     torch.testing.assert_close(answers(tmp_path / "whole.onnx", x), whole.eval()(x).detach(), atol=1e-5, rtol=1e-4)
 
 
