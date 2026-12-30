@@ -82,7 +82,11 @@ class LifePart(Strict):
 
 
 class Domain(Strict):
-    """Checkable facts about the data the model saw. Outside them the answer is `out_of_domain`."""
+    """Checkable facts about the data the model saw. Outside them the answer is `out_of_domain`.
+
+    `assess` compares the speed, the only one that a history has. The other two belong to the signal: whoever reads it
+    and makes the history has to compare them, and so far nobody does.
+    """
 
     least_rate_hz: Positive
     least_seconds: Positive

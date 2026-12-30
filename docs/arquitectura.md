@@ -130,6 +130,8 @@ Es una carpeta sin nada que se ejecute: `manifest.json` y los archivos que nombr
 
 Al cargarlo se rechaza si falta un archivo o ha cambiado, si nombra uno de fuera de su carpeta, si se hizo con otra definición de la señal, si trae una parte que esta versión no sabe usar o si no da la respuesta que dio al exportarse. El mensaje dice qué archivo falla y por qué, también cuando está dañado.
 
+El dominio lleva la frecuencia de muestreo, la duración y el giro que vio el modelo. De los tres, hoy solo se compara el giro, que es el único que tiene una historia. Los otros dos son de la señal, y los tendrá que mirar quien la lea.
+
 Cada parte de la respuesta lleva su estado, porque lo normal es poder contestar unas y otras no:
 
 | Estado | Qué quiere decir |
