@@ -12,6 +12,7 @@ from neurophm.signal.definition import signal_version
 from neurophm.signal.filters import band_pass, hampel
 from neurophm.signal.indicators import indicators
 from neurophm.signal.spectrum import order_spectrum
+from neurophm.signal.transforms import Real
 from neurophm.signal.wavelets import clean, scalogram
 from neurophm.signal.windows import windows
 
@@ -74,12 +75,12 @@ SAVED = {
     "entropy_3": 1.32209,
     "entropy_4": 1.23062,
     "entropy_5": 1.12515,
-    "order_spectrum": 7.48935,
-    "scalogram": 0.249649,
-    "band_pass": 0.00831225,
-    "clean": -0.444616,
+    "order_spectrum": 1822.27,
+    "scalogram": 4947.00,
+    "band_pass": 3777.45,
+    "clean": 8194.85,
     "hampel": 278.638,
-    "windows": 0.360489,
+    "windows": 20853.5,
 }
 
 
@@ -94,13 +95,17 @@ def results() -> dict[str, float]:
     found = indicators(signal, Geometry(elements=8, diameter=7.92, pitch=34.55), entropy=True)
     return {
         **dict(zip(found.names, found.values[0].tolist(), strict=True)),
-        "order_spectrum": float(order_spectrum(signal)[0, 0, 128]),  # the strikes: 3.2 times per turn, 40 cells each
-        "scalogram": float(scalogram(x, 25_600.0)[50, 100]),
-        "band_pass": float(band_pass(x, 25_600.0, (2500.0, 5500.0))[5000]),
-        "clean": float(clean(x)[5000]),
-        "hampel": float(np.abs(hampel(x) - x).sum()),
-        "windows": float(windows(signal)[0, 3, 100]),
+        "order_spectrum": size(order_spectrum(signal)),
+        "scalogram": size(scalogram(x, 25_600.0)),
+        "band_pass": size(band_pass(x, 25_600.0, (2500.0, 5500.0))),
+        "clean": size(clean(x)),
+        "hampel": size(hampel(x) - x),
+        "windows": size(windows(signal)),
     }
+
+
+def size(values: Real) -> float:
+    return float(np.abs(values).sum(dtype=np.float64))
 
 
 def test_another_result_needs_another_revision() -> None:

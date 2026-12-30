@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import pywt
 from numpy.typing import NDArray
 from scipy import fft
 
@@ -93,6 +94,16 @@ def test_the_packets_keep_the_energy(length: int, kind: type[np.float64] | type[
 def test_white_noise_is_shared_equally_among_the_packets() -> None:
     energies = packet_energies(noise(2**17))
     np.testing.assert_allclose(energies / energies.sum(), 1 / 8, rtol=0.05)
+
+
+def test_the_cleaning_is_the_soft_threshold_of_its_definition() -> None:
+    """Each record has its own level of noise, which its finest coefficients say."""
+    records = noise(4096, 2) * [[1.0], [3.0]] + 4 * np.sin(np.arange(4096) / 9)
+    for x, cleaned in zip(records, clean(records), strict=True):
+        whole, *details = pywt.wavedec(x, "db8", level=5)
+        limit = np.median(np.abs(details[-1])) / 0.6745 * np.sqrt(2 * np.log(4096))
+        kept = [pywt.threshold(detail, limit, "soft") for detail in details]
+        np.testing.assert_allclose(cleaned, pywt.waverec([whole, *kept], "db8"), atol=1e-12)
 
 
 def test_the_cleaning_removes_noise_and_leaves_what_stands_out() -> None:

@@ -36,6 +36,12 @@ def test_the_band_pass_does_not_move_a_shock() -> None:
     np.testing.assert_allclose(result[2000 - 500 : 2000], result[2000 + 500 : 2000 : -1], atol=1e-9)
 
 
+def test_a_tone_that_begins_at_zero_loses_nothing_at_the_start() -> None:
+    """Before its first sample, the record goes on turned around it, and that is what such a tone would do."""
+    x = np.sin(2 * np.pi * 4000 * np.arange(4096) / RATE)
+    assert np.abs(band_pass(x, RATE, BAND) - x)[:50].max() < 0.02
+
+
 def test_the_band_pass_keeps_the_precision_and_admits_short_records() -> None:
     assert band_pass(noise(2560).astype(np.float32), RATE, BAND).dtype == np.float32
     assert band_pass(noise(20), RATE, BAND).shape == (20,)

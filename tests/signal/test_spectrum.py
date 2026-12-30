@@ -64,9 +64,9 @@ def test_a_dead_channel_is_nan_and_does_not_touch_the_others() -> None:
     x = ringing(107.8, 35)
     broken = x.copy()
     broken[1000] = np.inf
-    values = order_spectrum(signal(x, np.full_like(x, 3.0), broken))
-    assert np.isnan(values[1:]).all()
-    np.testing.assert_array_equal(values[0], order_spectrum(signal(x))[0])
+    values = order_spectrum(signal(np.full_like(x, 3.0), x, broken))
+    assert np.isnan(values[[0, 2]]).all()
+    np.testing.assert_array_equal(values[1], order_spectrum(signal(x))[0])
     assert np.isnan(order_spectrum(signal(np.zeros_like(x)))).all()
 
 

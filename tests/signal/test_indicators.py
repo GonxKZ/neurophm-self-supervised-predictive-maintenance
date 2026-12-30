@@ -134,11 +134,11 @@ def test_without_the_speed_the_lines_do_not_exist() -> None:
 def test_a_dead_channel_only_has_its_rms_and_does_not_touch_the_others() -> None:
     broken = noise(1)
     broken[5000] = np.inf
-    found = indicators(signal(noise(), np.full(32_768, 2.0), broken), XJTU, entropy=True)
-    assert column(found, "rms")[1] == 0
-    assert np.isnan(found.values[1, 1:]).all()
+    found = indicators(signal(np.full(32_768, 2.0), noise(), broken), XJTU, entropy=True)
+    assert column(found, "rms")[0] == 0
+    assert np.isnan(found.values[0, 1:]).all()
     assert np.isnan(found.values[2]).all()
-    np.testing.assert_array_equal(found.values[0], indicators(signal(noise()), XJTU, entropy=True).values[0])
+    np.testing.assert_array_equal(found.values[1], indicators(signal(noise()), XJTU, entropy=True).values[0])
     assert np.isnan(indicators(signal(np.zeros(32_768))).values[0, 1:]).all()
 
 

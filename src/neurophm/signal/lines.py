@@ -35,7 +35,7 @@ def read_lines(
 ) -> Reading | None:
     """`x` holds the channels of one record. None if it lasts too few turns to tell the lines apart.
 
-    White noise gives heights of about 0.25 and not of 0, because each search keeps the best of many places.
+    White noise gives heights of about 0.2 and not of 0, because each search keeps the best of many places.
     """
     seconds = x.shape[-1] / rate_hz
     turns = nominal_hz * seconds

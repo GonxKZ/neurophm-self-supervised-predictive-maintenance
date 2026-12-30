@@ -167,7 +167,7 @@ SHAPE = Shape()
 
 
 def signal_version() -> str:
-    """SHA-256 of every parameter that changes an indicator. A table or a model with another version is rejected."""
+    """SHA-256 of all these parameters. A table or a model that was made with others is rejected."""
     parts = (
         WINDOWS,
         CHECKS,
