@@ -6,16 +6,20 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from neurophm import __version__
+from neurophm.config import read_toml
 from neurophm.contracts.assessment import Assessment, QualityReport
 from neurophm.contracts.bundle import Domain, LifeMember, LifePart, LinearHead, Manifest, SelfTest
-from neurophm.contracts.health import HealthRule
+from neurophm.contracts.health import HealthRule, HealthRules
 from neurophm.contracts.signals import Quality
 from neurophm.contracts.trajectories import History
+from neurophm.health.trajectory import present
 from neurophm.serving.assess import apply, assess
 from neurophm.serving.bundle import Bundle
-from support import wearing
+from support import histories, rules, wearing
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 SHA = "0" * 64
@@ -80,6 +84,51 @@ def test_the_first_minutes_only_teach_what_is_normal() -> None:
     assert answer.remaining_life.status == "learning_baseline"
     assert answer.remaining_life.median_h is None
     assert ask(WORN.until(16)).anomaly.status == "ok"  # fifteen healthy records, and one to judge
+
+
+@pytest.mark.parametrize("records", [1, 11, 12])
+def test_while_the_machine_warms_up_it_is_still_learning(records: int) -> None:
+    """The machine of Paderborn does it at another speed, which the model does not have to have seen."""
+    protocol = Path(__file__).parents[2] / "protocol"
+    rule = read_toml(protocol / "health.toml", HealthRules).of("paderborn-ldm/B01")
+    speed = np.where(WORN.minutes < rule.skip_minutes, 12.5, 50.0)  # eleven records before minute 10.5
+    seen = Domain(least_rate_hz=1, least_seconds=1, speed_hz=(45, 55))
+    answer = ask(replace(WORN, speed_hz=speed).until(records), model(health=rule, domain=seen))
+    assert (answer.anomaly.status, answer.anomaly.alarm) == ("learning_baseline", False)
+    assert answer.remaining_life.model_dump(exclude_none=True) == {"status": "learning_baseline"}
+
+
+@pytest.mark.parametrize("lost", ["level", "speed"])
+def test_a_start_that_left_no_level_is_no_reference(lost: str) -> None:
+    rms, speed = WORN.rms.copy(), np.full(100, 50.0)
+    if lost == "level":
+        rms[:15] = 0.0  # the sensors were not connected yet
+    else:
+        speed[:15] = np.nan
+    answer = ask(replace(WORN, rms=rms, speed_hz=speed), model(health=HealthRule(speed_exponent=1)))
+    assert (answer.anomaly.status, answer.anomaly.alarm) == ("unknown", False)
+    assert answer.remaining_life.model_dump(exclude_none=True) == {"status": "unknown"}
+
+
+def test_a_sensor_without_a_healthy_start_does_not_stand_in_for_the_one_that_had_it() -> None:
+    rms = WORN.rms.copy()
+    rms[:15, 1] = 0.0
+    rms[80:, 0] = np.nan  # the alarm had fired in record 67
+    answer = ask(replace(WORN, rms=rms))
+    assert (answer.anomaly.status, answer.anomaly.alarm) == ("unknown", True)
+    assert answer.remaining_life.status == "unknown"
+
+
+@settings(deadline=None)
+@given(st.data())
+def test_every_history_has_an_answer_and_none_is_ok_without_a_level(data: st.DataObject) -> None:
+    rule = data.draw(rules())
+    past = data.draw(histories(rule))
+    past = past.until(data.draw(st.integers(1, len(past.minutes))))
+    answer = ask(past, model(health=rule))
+    if answer.anomaly.status == "ok":
+        last = float(past.minutes[present(past)][-1])
+        assert answer.trend[-1].acquired_at == START + timedelta(minutes=last)
 
 
 def test_without_an_alarm_no_life_is_given() -> None:

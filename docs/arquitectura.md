@@ -134,8 +134,8 @@ Cada parte de la respuesta lleva su estado, porque lo normal es poder contestar 
 
 | Estado | Qué quiere decir |
 |---|---|
-| `learning_baseline` | aún se está midiendo el arranque sano |
+| `learning_baseline` | la máquina se está calentando, o aún se mide su arranque sano |
 | `no_degradation_yet` | no ha saltado la alarma, así que no se da vida restante |
 | `ok` | hay respuesta |
-| `unknown` | no se puede saber: el arranque no fue estable, o el modelo no trae esa parte |
+| `unknown` | no se puede saber: el arranque no fue estable, no hay con qué comparar los sensores que funcionan, o el modelo no trae esa parte |
 | `out_of_domain` | el giro queda fuera de lo que vio el modelo, o hace falta y no se conoce |

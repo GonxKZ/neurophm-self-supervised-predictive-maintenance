@@ -59,6 +59,14 @@ def test_a_bearing_whose_sensors_never_worked_is_rejected() -> None:
         build_trajectory(flat([0, 1], [NAN, NAN]), RULE)
 
 
+@pytest.mark.parametrize("relative", [True, False])
+def test_a_bearing_that_is_still_warming_up_has_no_trajectory(relative: bool) -> None:
+    rule = HealthRule(skip_minutes=2)
+    assert len(build_trajectory(flat([0, 1, 2]), rule, relative=relative).minutes) == 3
+    with pytest.raises(ValueError, match=r"toy/0: every record is in the 2\.0 minutes that the rule skips"):
+        build_trajectory(flat([0, 1]), rule, relative=relative)
+
+
 def test_inputs_are_measured_against_the_healthy_start() -> None:
     past = wearing()
     shifted = replace(past, inputs=past.inputs + np.array([3.0, -7.0], dtype=np.float32))

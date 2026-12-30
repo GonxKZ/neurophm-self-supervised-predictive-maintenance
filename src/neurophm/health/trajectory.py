@@ -37,9 +37,12 @@ def build_trajectory(history: History, rule: HealthRule, *, relative: bool = Tru
     minutes, level = level_of(history, rule)
     if not len(minutes):
         raise ValueError(f"{history.bearing}: no record has a working sensor")
+    start = healthy(minutes, rule)
+    if not start.any():
+        raise ValueError(f"{history.bearing}: every record is in the {rule.skip_minutes} minutes that the rule skips")
     inputs = history.inputs[present(history)].astype(np.float64)
     if relative:
-        inputs = inputs - _mean(inputs[healthy(minutes, rule)], np.zeros(1, dtype=np.int64))
+        inputs = inputs - _mean(inputs[start], np.zeros(1, dtype=np.int64))
     rows = rows_of(minutes, rule)
     first = np.flatnonzero(np.diff(rows, prepend=-1))
     alarm = first_alarm(minutes, level, rule)

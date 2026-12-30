@@ -106,14 +106,16 @@ def _read(manifest: Manifest, history: History, acquired_at: Sequence[datetime])
     times = [acquired_at[record] for record in kept]
     minutes, level = level_of(history, rule)
     start = healthy(minutes, rule)
-    learning = bool(start[-1]) or not start.any()
+    if not start.any():  # it is still warming up, which it may do at a speed that the model has not seen
+        return _Past("learning_baseline")
+    learning = bool(start[-1])
     unstable = not learning and not stable_start(minutes, level, rule)
     status: Status = "ok"
     if not _in_domain(manifest, history, kept[-1]):
         status = "out_of_domain"
     elif learning:
         status = "learning_baseline"
-    elif unstable:
+    elif unstable or not np.isfinite(level[-1]).any():
         status = "unknown"
     fired = None if unstable else first_alarm(minutes, level, rule)  # there is nothing to compare with
     rows = rows_of(minutes, rule)
