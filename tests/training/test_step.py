@@ -22,12 +22,12 @@ class Waves:
         return Batch(x=x, bearing=torch.zeros(size, dtype=torch.long), bearings=1)
 
 
-def make_trainer(steps: int = 12, seed: int = 0) -> Trainer:
+def make_trainer(steps: int = 12, seed: int = 0, clip: float = 1.0) -> Trainer:
     torch.manual_seed(seed)
     network = Choice(name="patch_transformer", params={"patch": 8, "width": 16, "depth": 1})
     encoder = create("networks", network, Encoder, inputs=1, length=64)
     objective = create("objectives", Choice(name="masked_autoencoder"), Objective, encoder=encoder)
-    plan = Plan(steps=steps, batch=16, rate=1e-2)
+    plan = Plan(steps=steps, batch=16, rate=1e-2, clip=clip)
     return Trainer(objective, Waves(), plan, torch.Generator().manual_seed(seed))
 
 
@@ -48,6 +48,13 @@ def test_training_does_better_than_always_answering_the_mean() -> None:
     last = make_trainer(steps=60).advance(60)
     assert set(last) == {"reconstruction"}
     assert last["reconstruction"] < 0.45  # the variance of a sine wave, which is what the mean gets, is 0.5
+
+
+def test_the_gradient_is_cut_to_the_norm_of_the_plan() -> None:
+    trainer = make_trainer(clip=1e-3)
+    trainer.advance(1)
+    gradients = [p.grad for p in trainer.objective.parameters() if p.grad is not None]
+    assert torch.nn.utils.get_total_norm(gradients).item() == pytest.approx(1e-3, rel=0.01)
 
 
 def test_two_turns_give_the_same_weights_as_one() -> None:
