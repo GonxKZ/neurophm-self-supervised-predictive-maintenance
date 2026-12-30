@@ -1,7 +1,6 @@
 """From a network of PyTorch to an ONNX file, which is only written if ONNX Runtime gives the same numbers."""
 
 import logging
-import warnings
 from collections.abc import Sequence
 from copy import deepcopy
 from pathlib import Path
@@ -46,9 +45,7 @@ def export(module: nn.Module, example: Tensor, path: Path, *, tolerance: float =
 
 
 def _trace(network: nn.Module, example: Tensor) -> bytes:
-    with torch.no_grad(), warnings.catch_warnings():
-        # The recurrent cells keep their weights in a second list too, which changes while they are traced
-        warnings.filterwarnings("ignore", r"The tensor attributes .*_flat_weights")
+    with torch.no_grad():  # with gradients, PyTorch also warns about the weights of the recurrent cells
         program = torch.onnx.export(
             network,
             (example.new_zeros(_TRACED, *example.shape[1:]),),
