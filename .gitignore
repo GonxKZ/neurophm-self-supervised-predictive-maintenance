@@ -18,7 +18,8 @@ cmake-build-*/
 compile_commands.json
 
 # Data, checkpoints and run output stay out of Git
-data/
+/data/
+/runs/
 artifacts/
 checkpoints/
 mlruns/
@@ -27,6 +28,8 @@ mlruns/
 *.onnx
 *.safetensors
 *.parquet
+# except the demonstration model, which is trained on data that may be published
+!/models/demo/**
 
 # Secrets and local settings
 .env

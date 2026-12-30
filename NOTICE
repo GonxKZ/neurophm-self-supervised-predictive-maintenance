@@ -1,0 +1,7 @@
+NeuroPHM
+Copyright (c) 2026 GONZALO GARCÍA LAMA
+
+Distributed under the MIT License, in the file LICENSE.
+
+This repository contains no dataset and no weights. Whoever runs the code
+downloads each dataset from its source, under the terms of that source.

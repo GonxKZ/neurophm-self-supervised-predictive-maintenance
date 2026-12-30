@@ -1,0 +1,115 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "neurophm"
+description = "Bearing diagnosis and prognosis from vibration, learned mostly without labels"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Gonzalo García Lama" }]
+requires-python = "==3.12.*"
+dynamic = ["version"]
+# What the service needs. The rest goes in extras, so that its image does not carry PyTorch.
+dependencies = [
+  "fastapi>=0.168.4",
+  "numpy>=2.5",
+  "onnxruntime>=1.32",
+  "pydantic>=2.14.4",
+  "pywavelets>=1.10",
+  "scipy>=1.18.1",
+  "uvicorn>=0.58",
+]
+
+[project.optional-dependencies]
+research = [
+  "aeon>=1.7",                  # MiniRocket; it holds scikit-learn below 1.10
+  "matplotlib>=3.11",
+  "onnx>=1.24",
+  "onnxscript>=0.7.2",
+  "polars>=2.2",
+  "py7zz==1.5.1",               # carries the official 7-Zip; one maintainer, so the version is fixed
+  "safetensors>=0.8",           # weights on disk without pickle
+  "scikit-learn>=1.9.1,<1.10",
+  "xgboost-cpu>=3.5",
+]
+cpu = ["torch>=2.16"]
+cuda = ["torch>=2.16"]
+
+[project.scripts]
+neurophm = "neurophm.cli:main"
+
+[dependency-groups]
+dev = [
+  "antropy>=0.2.3",             # independent sample entropy, only to contrast ours
+  "axe-playwright-python>=0.1.10",
+  "httpx>=0.29",
+  "hypothesis>=6.179",
+  "playwright>=1.66.1",
+  "pyright>=1.1.414",
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "ruff>=0.17.8",
+  "scipy-stubs>=1.18.1",
+]
+security = ["bandit>=1.9.4", "pip-audit>=2.10", "zizmor>=1.20"]
+
+[tool.hatch.version]
+path = "src/neurophm/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "configs", "protocol", "CHANGELOG.md", "NOTICE"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+src = ["src", "tests"]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+  "A", "ANN", "B", "C4", "E", "F", "I", "N", "NPY", "PERF", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "T20",
+  "TID", "UP", "W",
+]
+ignore = [
+  "N812",     # torch.nn.functional is F everywhere
+  "PLR0913",  # the signatures take what they need by name
+  "PLR2004",  # a number next to its unit reads better than a constant far away
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/neurophm/commands/*" = [
+  "PLC0415",  # heavy imports wait until the command runs: `neurophm --help` does not load PyTorch
+  "T201",     # the only modules that print
+]
+"tests/*" = ["S101", "S603"]  # asserts, and subprocesses that are this same interpreter
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["tests"]  # for tests/support.py
+addopts = ["--import-mode=importlib"]
+strict = true
+filterwarnings = ["error"]

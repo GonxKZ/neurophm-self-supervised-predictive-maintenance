@@ -1,0 +1,55 @@
+name: Integration
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.14.0"
+
+# GitHub only sets pipefail when the shell is named. Without it, a pipe passes although its first part fails
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  demonstration:
+    name: The demonstration, and its model without PyTorch
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: make setup
+      - run: make demo
+      - run: uv run neurophm runs
+      - run: uv run neurophm components networks
+      - name: Install the wheel with only what the service needs
+        run: |
+          uv build --wheel --out-dir "$RUNNER_TEMP"
+          uv export --locked --quiet --no-dev --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt"
+          uv venv "$RUNNER_TEMP/service"
+          uv pip install --python "$RUNNER_TEMP/service" --require-hashes --requirement "$RUNNER_TEMP/requirements.txt"
+          uv pip install --python "$RUNNER_TEMP/service" --no-deps "$RUNNER_TEMP"/*.whl
+      # To load a model is to repeat its self-test, which is the answer that the demonstration has just given
+      - name: Ask the exported model there
+        working-directory: ${{ runner.temp }} # away from the repository, so that only the wheel can be imported
+        run: |
+          service/bin/neurophm --help
+          service/bin/python - "$GITHUB_WORKSPACE"/runs/*/model <<'PYTHON'
+          import importlib.util
+          import sys
+          from pathlib import Path
+
+          from neurophm.serving.bundle import Bundle
+
+          assert importlib.util.find_spec("torch") is None
+          print("the same answer from", Bundle.load(Path(sys.argv[1])).manifest.name)
+          PYTHON

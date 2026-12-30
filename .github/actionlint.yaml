@@ -1,0 +1,4 @@
+# actionlint 1.7.12 is older than this image of GitHub
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

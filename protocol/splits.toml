@@ -1,0 +1,652 @@
+# Splits of whole bearings. Changing one means raising `version` and writing why in protocol/deviations/.
+version = 1
+
+[pretraining]  # never scores
+train = ["ims/1", "ims/2", "femto/1_1", "femto/2_1", "femto/3_1"]
+validation = ["femto/1_2", "femto/2_2", "femto/3_2"]
+never = [
+  "ims/3", "femto/1_3", "femto/1_4", "femto/1_5", "femto/1_6", "femto/1_7", "femto/2_3", "femto/2_4",
+  "femto/2_5", "femto/2_6", "femto/2_7", "femto/3_3", "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1",
+  "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_4",
+  "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5", "hust/6204-healthy",
+  "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball", "hust/6205-healthy",
+  "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball", "hust/6205-inner-outer",
+  "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball",
+  "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball", "hust/6207-healthy",
+  "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball", "hust/6207-inner-outer",
+  "hust/6207-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball",
+  "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball", "uored/1", "uored/2", "uored/3",
+  "uored/4", "uored/5", "uored/6", "uored/7", "uored/8", "uored/9", "uored/10", "uored/11", "uored/12",
+  "uored/13", "uored/14", "uored/15", "uored/16", "uored/17", "uored/18", "uored/19", "uored/20",
+  "paderborn-ldm/B01", "paderborn-ldm/B03", "paderborn-ldm/B05", "paderborn-ldm/B11", "paderborn-ldm/B12",
+]
+weights = { ims = 0.75, femto = 0.25 }
+
+[cuts]  # fraction of its life at which a bearing without label is stopped
+"xjtu-sy/1_1" = 0.93
+"xjtu-sy/2_1" = 0.5
+"xjtu-sy/3_1" = 0.86
+"xjtu-sy/1_2" = 0.61
+"xjtu-sy/2_2" = 0.93
+"xjtu-sy/3_2" = 0.58
+"xjtu-sy/1_3" = 0.89
+"xjtu-sy/2_3" = 0.88
+"xjtu-sy/3_3" = 0.6
+"xjtu-sy/1_4" = 0.83
+"xjtu-sy/2_4" = 0.65
+"xjtu-sy/3_4" = 0.72
+"xjtu-sy/1_5" = 0.92
+"xjtu-sy/2_5" = 0.59
+"xjtu-sy/3_5" = 0.63
+"femto/1_1" = 0.59
+"femto/1_2" = 0.67
+"femto/2_1" = 0.6
+"femto/2_2" = 0.87
+"femto/3_1" = 0.83
+"femto/3_2" = 0.58
+"femto/1_3" = 0.72
+"femto/1_4" = 0.55
+"femto/1_5" = 0.62
+"femto/1_6" = 0.89
+"femto/1_7" = 0.57
+"femto/2_3" = 0.79
+"femto/2_4" = 0.6
+"femto/2_5" = 0.66
+"femto/2_6" = 0.62
+"femto/2_7" = 0.69
+"femto/3_3" = 0.52
+
+[[tasks.xjtu-life]]
+name = "group-1"
+train = [
+  "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/1_5",
+  "xjtu-sy/2_5", "xjtu-sy/3_5",
+]
+validation = ["xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2"]
+test = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+label_orders = [
+  [
+    "xjtu-sy/1_5", "xjtu-sy/3_5", "xjtu-sy/2_4", "xjtu-sy/2_5", "xjtu-sy/1_3", "xjtu-sy/1_4", "xjtu-sy/3_3",
+    "xjtu-sy/2_3", "xjtu-sy/3_4",
+  ],
+  [
+    "xjtu-sy/3_3", "xjtu-sy/3_5", "xjtu-sy/2_3", "xjtu-sy/3_4", "xjtu-sy/1_5", "xjtu-sy/1_4", "xjtu-sy/1_3",
+    "xjtu-sy/2_5", "xjtu-sy/2_4",
+  ],
+  [
+    "xjtu-sy/3_5", "xjtu-sy/3_3", "xjtu-sy/1_5", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/2_4", "xjtu-sy/1_4",
+    "xjtu-sy/3_4", "xjtu-sy/2_5",
+  ],
+  [
+    "xjtu-sy/2_5", "xjtu-sy/2_4", "xjtu-sy/2_3", "xjtu-sy/3_4", "xjtu-sy/1_3", "xjtu-sy/3_3", "xjtu-sy/1_5",
+    "xjtu-sy/1_4", "xjtu-sy/3_5",
+  ],
+  [
+    "xjtu-sy/3_4", "xjtu-sy/3_5", "xjtu-sy/2_3", "xjtu-sy/1_3", "xjtu-sy/3_3", "xjtu-sy/1_4", "xjtu-sy/2_5",
+    "xjtu-sy/2_4", "xjtu-sy/1_5",
+  ],
+]
+
+[[tasks.xjtu-life]]
+name = "group-2"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/1_5",
+  "xjtu-sy/2_5", "xjtu-sy/3_5",
+]
+validation = ["xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3"]
+test = ["xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2"]
+label_orders = [
+  [
+    "xjtu-sy/3_4", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_1", "xjtu-sy/2_1", "xjtu-sy/2_5", "xjtu-sy/1_1",
+    "xjtu-sy/3_5", "xjtu-sy/1_5",
+  ],
+  [
+    "xjtu-sy/3_1", "xjtu-sy/1_5", "xjtu-sy/3_4", "xjtu-sy/3_5", "xjtu-sy/1_4", "xjtu-sy/2_1", "xjtu-sy/2_4",
+    "xjtu-sy/2_5", "xjtu-sy/1_1",
+  ],
+  [
+    "xjtu-sy/1_5", "xjtu-sy/1_1", "xjtu-sy/2_5", "xjtu-sy/3_4", "xjtu-sy/1_4", "xjtu-sy/2_1", "xjtu-sy/2_4",
+    "xjtu-sy/3_5", "xjtu-sy/3_1",
+  ],
+  [
+    "xjtu-sy/3_5", "xjtu-sy/3_1", "xjtu-sy/1_4", "xjtu-sy/2_5", "xjtu-sy/1_5", "xjtu-sy/3_4", "xjtu-sy/2_4",
+    "xjtu-sy/2_1", "xjtu-sy/1_1",
+  ],
+  [
+    "xjtu-sy/2_1", "xjtu-sy/2_4", "xjtu-sy/3_1", "xjtu-sy/3_5", "xjtu-sy/1_5", "xjtu-sy/3_4", "xjtu-sy/2_5",
+    "xjtu-sy/1_4", "xjtu-sy/1_1",
+  ],
+]
+
+[[tasks.xjtu-life]]
+name = "group-3"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_5",
+  "xjtu-sy/2_5", "xjtu-sy/3_5",
+]
+validation = ["xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4"]
+test = ["xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3"]
+label_orders = [
+  [
+    "xjtu-sy/2_5", "xjtu-sy/1_2", "xjtu-sy/3_2", "xjtu-sy/1_5", "xjtu-sy/3_1", "xjtu-sy/2_1", "xjtu-sy/1_1",
+    "xjtu-sy/2_2", "xjtu-sy/3_5",
+  ],
+  [
+    "xjtu-sy/2_1", "xjtu-sy/1_2", "xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5", "xjtu-sy/1_1", "xjtu-sy/3_2",
+    "xjtu-sy/2_2", "xjtu-sy/3_1",
+  ],
+  [
+    "xjtu-sy/2_2", "xjtu-sy/3_1", "xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/3_5", "xjtu-sy/2_5", "xjtu-sy/2_1",
+    "xjtu-sy/3_2", "xjtu-sy/1_5",
+  ],
+  [
+    "xjtu-sy/3_5", "xjtu-sy/1_5", "xjtu-sy/3_1", "xjtu-sy/2_2", "xjtu-sy/2_5", "xjtu-sy/1_1", "xjtu-sy/1_2",
+    "xjtu-sy/3_2", "xjtu-sy/2_1",
+  ],
+  [
+    "xjtu-sy/1_5", "xjtu-sy/1_1", "xjtu-sy/3_5", "xjtu-sy/2_2", "xjtu-sy/2_1", "xjtu-sy/1_2", "xjtu-sy/3_1",
+    "xjtu-sy/3_2", "xjtu-sy/2_5",
+  ],
+]
+
+[[tasks.xjtu-life]]
+name = "group-4"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_3",
+  "xjtu-sy/2_3", "xjtu-sy/3_3",
+]
+validation = ["xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+test = ["xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4"]
+label_orders = [
+  [
+    "xjtu-sy/3_1", "xjtu-sy/2_1", "xjtu-sy/1_1", "xjtu-sy/3_3", "xjtu-sy/2_2", "xjtu-sy/2_3", "xjtu-sy/1_2",
+    "xjtu-sy/3_2", "xjtu-sy/1_3",
+  ],
+  [
+    "xjtu-sy/1_2", "xjtu-sy/2_1", "xjtu-sy/3_2", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_1",
+    "xjtu-sy/3_1", "xjtu-sy/2_2",
+  ],
+  [
+    "xjtu-sy/3_3", "xjtu-sy/2_1", "xjtu-sy/1_2", "xjtu-sy/2_3", "xjtu-sy/2_2", "xjtu-sy/3_1", "xjtu-sy/3_2",
+    "xjtu-sy/1_3", "xjtu-sy/1_1",
+  ],
+  [
+    "xjtu-sy/2_3", "xjtu-sy/3_2", "xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/1_3", "xjtu-sy/2_1", "xjtu-sy/3_1",
+    "xjtu-sy/2_2", "xjtu-sy/3_3",
+  ],
+  [
+    "xjtu-sy/3_2", "xjtu-sy/1_1", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/2_1", "xjtu-sy/3_1",
+    "xjtu-sy/2_2", "xjtu-sy/1_2",
+  ],
+]
+
+[[tasks.xjtu-life]]
+name = "group-5"
+train = [
+  "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_4",
+  "xjtu-sy/2_4", "xjtu-sy/3_4",
+]
+validation = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+test = ["xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+label_orders = [
+  [
+    "xjtu-sy/3_4", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/1_2", "xjtu-sy/2_4", "xjtu-sy/3_3", "xjtu-sy/3_2",
+    "xjtu-sy/1_4", "xjtu-sy/2_2",
+  ],
+  [
+    "xjtu-sy/1_2", "xjtu-sy/3_3", "xjtu-sy/1_3", "xjtu-sy/3_4", "xjtu-sy/2_4", "xjtu-sy/3_2", "xjtu-sy/1_4",
+    "xjtu-sy/2_2", "xjtu-sy/2_3",
+  ],
+  [
+    "xjtu-sy/3_3", "xjtu-sy/1_2", "xjtu-sy/2_3", "xjtu-sy/3_2", "xjtu-sy/2_4", "xjtu-sy/2_2", "xjtu-sy/1_3",
+    "xjtu-sy/3_4", "xjtu-sy/1_4",
+  ],
+  [
+    "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/2_4", "xjtu-sy/1_4", "xjtu-sy/3_4", "xjtu-sy/3_3", "xjtu-sy/2_2",
+    "xjtu-sy/1_2", "xjtu-sy/3_2",
+  ],
+  [
+    "xjtu-sy/3_2", "xjtu-sy/3_4", "xjtu-sy/2_2", "xjtu-sy/1_4", "xjtu-sy/3_3", "xjtu-sy/2_3", "xjtu-sy/1_3",
+    "xjtu-sy/2_4", "xjtu-sy/1_2",
+  ],
+]
+
+[[tasks.xjtu-condition]]
+name = "without-condition-1"
+train = [
+  "xjtu-sy/2_1", "xjtu-sy/2_2", "xjtu-sy/2_3", "xjtu-sy/2_4", "xjtu-sy/3_1", "xjtu-sy/3_2", "xjtu-sy/3_3",
+  "xjtu-sy/3_4",
+]
+validation = ["xjtu-sy/2_5", "xjtu-sy/3_5"]
+test = ["xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/1_3", "xjtu-sy/1_4", "xjtu-sy/1_5"]
+
+[[tasks.xjtu-condition]]
+name = "without-condition-2"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/1_3", "xjtu-sy/1_4", "xjtu-sy/3_1", "xjtu-sy/3_2", "xjtu-sy/3_3",
+  "xjtu-sy/3_4",
+]
+validation = ["xjtu-sy/1_5", "xjtu-sy/3_5"]
+test = ["xjtu-sy/2_1", "xjtu-sy/2_2", "xjtu-sy/2_3", "xjtu-sy/2_4", "xjtu-sy/2_5"]
+
+[[tasks.xjtu-condition]]
+name = "without-condition-3"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/1_3", "xjtu-sy/1_4", "xjtu-sy/2_1", "xjtu-sy/2_2", "xjtu-sy/2_3",
+  "xjtu-sy/2_4",
+]
+validation = ["xjtu-sy/1_5", "xjtu-sy/2_5"]
+test = ["xjtu-sy/3_1", "xjtu-sy/3_2", "xjtu-sy/3_3", "xjtu-sy/3_4", "xjtu-sy/3_5"]
+
+[[tasks.xjtu-fault]]
+name = "group-1"
+train = ["xjtu-sy/1_3", "xjtu-sy/3_3", "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+validation = ["xjtu-sy/1_2", "xjtu-sy/2_2"]
+test = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+
+[[tasks.xjtu-fault]]
+name = "group-2"
+train = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+validation = ["xjtu-sy/1_3", "xjtu-sy/3_3"]
+test = ["xjtu-sy/1_2", "xjtu-sy/2_2"]
+
+[[tasks.xjtu-fault]]
+name = "group-3"
+train = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+validation = ["xjtu-sy/2_4", "xjtu-sy/3_4"]
+test = ["xjtu-sy/1_3", "xjtu-sy/3_3"]
+
+[[tasks.xjtu-fault]]
+name = "group-4"
+train = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/1_3", "xjtu-sy/3_3"]
+validation = ["xjtu-sy/2_5", "xjtu-sy/3_5"]
+test = ["xjtu-sy/2_4", "xjtu-sy/3_4"]
+
+[[tasks.xjtu-fault]]
+name = "group-5"
+train = ["xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/1_3", "xjtu-sy/3_3", "xjtu-sy/2_4", "xjtu-sy/3_4"]
+validation = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+test = ["xjtu-sy/2_5", "xjtu-sy/3_5"]
+
+[[tasks.femto-life]]
+name = "official"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+test = [
+  "femto/1_3", "femto/1_4", "femto/1_5", "femto/1_6", "femto/1_7", "femto/2_3", "femto/2_4", "femto/2_5",
+  "femto/2_6", "femto/2_7", "femto/3_3",
+]
+label_orders = [
+  ["femto/1_1", "femto/2_2", "femto/1_2", "femto/3_2", "femto/3_1", "femto/2_1"],
+  ["femto/2_1", "femto/1_1", "femto/3_1", "femto/2_2", "femto/3_2", "femto/1_2"],
+  ["femto/1_2", "femto/1_1", "femto/3_2", "femto/3_1", "femto/2_1", "femto/2_2"],
+  ["femto/2_2", "femto/3_2", "femto/1_2", "femto/2_1", "femto/1_1", "femto/3_1"],
+  ["femto/3_2", "femto/2_1", "femto/1_1", "femto/3_1", "femto/2_2", "femto/1_2"],
+]
+
+[[tasks.xjtu-to-femto]]
+name = "all"
+train = [
+  "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_3",
+  "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4",
+]
+validation = ["xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+adaptation = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+test = [
+  "femto/1_3", "femto/1_4", "femto/1_5", "femto/1_6", "femto/1_7", "femto/2_3", "femto/2_4", "femto/2_5",
+  "femto/2_6", "femto/2_7", "femto/3_3",
+]
+label_orders = [
+  ["femto/1_2", "femto/2_2", "femto/2_1", "femto/3_1", "femto/1_1", "femto/3_2"],
+  ["femto/2_2", "femto/1_1", "femto/1_2", "femto/3_1", "femto/3_2", "femto/2_1"],
+  ["femto/2_1", "femto/1_1", "femto/2_2", "femto/3_2", "femto/1_2", "femto/3_1"],
+  ["femto/3_2", "femto/3_1", "femto/1_1", "femto/2_2", "femto/2_1", "femto/1_2"],
+  ["femto/1_1", "femto/2_1", "femto/1_2", "femto/3_1", "femto/3_2", "femto/2_2"],
+]
+
+[[tasks.femto-to-xjtu]]
+name = "group-1"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+adaptation = ["xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3"]
+test = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+label_orders = [
+  ["xjtu-sy/2_3", "xjtu-sy/1_2", "xjtu-sy/3_2", "xjtu-sy/2_2", "xjtu-sy/1_3", "xjtu-sy/3_3"],
+  ["xjtu-sy/3_3", "xjtu-sy/2_2", "xjtu-sy/3_2", "xjtu-sy/1_2", "xjtu-sy/2_3", "xjtu-sy/1_3"],
+  ["xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_2", "xjtu-sy/3_3", "xjtu-sy/1_2", "xjtu-sy/2_2"],
+]
+
+[[tasks.femto-to-xjtu]]
+name = "group-2"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+adaptation = ["xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4"]
+test = ["xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2"]
+label_orders = [
+  ["xjtu-sy/2_3", "xjtu-sy/3_4", "xjtu-sy/3_3", "xjtu-sy/1_3", "xjtu-sy/2_4", "xjtu-sy/1_4"],
+  ["xjtu-sy/3_4", "xjtu-sy/1_3", "xjtu-sy/2_4", "xjtu-sy/1_4", "xjtu-sy/2_3", "xjtu-sy/3_3"],
+  ["xjtu-sy/1_3", "xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_3", "xjtu-sy/2_3", "xjtu-sy/3_4"],
+]
+
+[[tasks.femto-to-xjtu]]
+name = "group-3"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+adaptation = ["xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+test = ["xjtu-sy/1_3", "xjtu-sy/2_3", "xjtu-sy/3_3"]
+label_orders = [
+  ["xjtu-sy/1_5", "xjtu-sy/2_4", "xjtu-sy/1_4", "xjtu-sy/3_4", "xjtu-sy/3_5", "xjtu-sy/2_5"],
+  ["xjtu-sy/3_4", "xjtu-sy/2_4", "xjtu-sy/1_4", "xjtu-sy/3_5", "xjtu-sy/2_5", "xjtu-sy/1_5"],
+  ["xjtu-sy/2_5", "xjtu-sy/1_4", "xjtu-sy/1_5", "xjtu-sy/2_4", "xjtu-sy/3_5", "xjtu-sy/3_4"],
+]
+
+[[tasks.femto-to-xjtu]]
+name = "group-4"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+adaptation = ["xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5", "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1"]
+test = ["xjtu-sy/1_4", "xjtu-sy/2_4", "xjtu-sy/3_4"]
+label_orders = [
+  ["xjtu-sy/1_5", "xjtu-sy/2_1", "xjtu-sy/2_5", "xjtu-sy/1_1", "xjtu-sy/3_5", "xjtu-sy/3_1"],
+  ["xjtu-sy/3_1", "xjtu-sy/1_5", "xjtu-sy/1_1", "xjtu-sy/2_5", "xjtu-sy/2_1", "xjtu-sy/3_5"],
+  ["xjtu-sy/2_5", "xjtu-sy/2_1", "xjtu-sy/1_1", "xjtu-sy/3_5", "xjtu-sy/1_5", "xjtu-sy/3_1"],
+]
+
+[[tasks.femto-to-xjtu]]
+name = "group-5"
+train = ["femto/1_1", "femto/1_2", "femto/2_1", "femto/2_2", "femto/3_1", "femto/3_2"]
+validation = []
+adaptation = ["xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/3_2"]
+test = ["xjtu-sy/1_5", "xjtu-sy/2_5", "xjtu-sy/3_5"]
+label_orders = [
+  ["xjtu-sy/1_1", "xjtu-sy/3_2", "xjtu-sy/2_1", "xjtu-sy/2_2", "xjtu-sy/3_1", "xjtu-sy/1_2"],
+  ["xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/3_2", "xjtu-sy/1_1", "xjtu-sy/2_2", "xjtu-sy/2_1"],
+  ["xjtu-sy/3_2", "xjtu-sy/2_1", "xjtu-sy/1_1", "xjtu-sy/1_2", "xjtu-sy/3_1", "xjtu-sy/2_2"],
+]
+
+[[tasks.hust-fault]]
+name = "model-6204"
+train = [
+  "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+  "hust/6206-inner-outer", "hust/6206-outer-ball", "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer",
+  "hust/6207-ball", "hust/6207-inner-ball", "hust/6207-inner-outer", "hust/6207-outer-ball",
+  "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+  "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+validation = [
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball",
+]
+test = ["hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball"]
+label_orders = [
+  [
+    "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+    "hust/6206-inner-outer", "hust/6206-outer-ball", "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer",
+    "hust/6207-ball", "hust/6207-inner-ball", "hust/6207-inner-outer", "hust/6207-outer-ball",
+    "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+    "hust/6208-inner-outer", "hust/6208-outer-ball",
+  ],
+  [
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+    "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+    "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+    "hust/6206-inner-outer", "hust/6206-outer-ball",
+  ],
+  [
+    "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+    "hust/6208-inner-outer", "hust/6208-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+    "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball",
+  ],
+]
+
+[[tasks.hust-fault]]
+name = "model-6205"
+train = [
+  "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+  "hust/6207-inner-outer", "hust/6207-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+  "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+validation = [
+  "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+  "hust/6206-inner-outer", "hust/6206-outer-ball",
+]
+test = [
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball",
+]
+label_orders = [
+  [
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+    "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+  ],
+  [
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+    "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  ],
+  [
+    "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+    "hust/6208-inner-outer", "hust/6208-outer-ball", "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer",
+    "hust/6204-inner-outer", "hust/6204-outer-ball", "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer",
+    "hust/6207-ball", "hust/6207-inner-ball", "hust/6207-inner-outer", "hust/6207-outer-ball",
+  ],
+]
+
+[[tasks.hust-fault]]
+name = "model-6206"
+train = [
+  "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+  "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+validation = [
+  "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+  "hust/6207-inner-outer", "hust/6207-outer-ball",
+]
+test = [
+  "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+  "hust/6206-inner-outer", "hust/6206-outer-ball",
+]
+label_orders = [
+  [
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+    "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+  ],
+  [
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer",
+    "hust/6208-ball", "hust/6208-inner-ball", "hust/6208-inner-outer", "hust/6208-outer-ball",
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  ],
+  [
+    "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+    "hust/6208-inner-outer", "hust/6208-outer-ball", "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer",
+    "hust/6204-inner-outer", "hust/6204-outer-ball", "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer",
+    "hust/6205-ball", "hust/6205-inner-ball", "hust/6205-inner-outer", "hust/6205-outer-ball",
+  ],
+]
+
+[[tasks.hust-fault]]
+name = "model-6207"
+train = [
+  "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+  "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+]
+validation = [
+  "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+  "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+test = [
+  "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+  "hust/6207-inner-outer", "hust/6207-outer-ball",
+]
+label_orders = [
+  [
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+    "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+  ],
+  [
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+    "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+    "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  ],
+  [
+    "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+    "hust/6206-inner-outer", "hust/6206-outer-ball", "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer",
+    "hust/6204-inner-outer", "hust/6204-outer-ball", "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer",
+    "hust/6205-ball", "hust/6205-inner-ball", "hust/6205-inner-outer", "hust/6205-outer-ball",
+  ],
+]
+
+[[tasks.hust-fault]]
+name = "model-6208"
+train = [
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+  "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+  "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+  "hust/6207-inner-outer", "hust/6207-outer-ball",
+]
+validation = ["hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball"]
+test = [
+  "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+  "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+label_orders = [
+  [
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+    "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball",
+  ],
+  [
+    "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+    "hust/6206-inner-outer", "hust/6206-outer-ball", "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer",
+    "hust/6207-ball", "hust/6207-inner-ball", "hust/6207-inner-outer", "hust/6207-outer-ball",
+    "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+    "hust/6205-inner-outer", "hust/6205-outer-ball",
+  ],
+  [
+    "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+    "hust/6207-inner-outer", "hust/6207-outer-ball", "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer",
+    "hust/6205-ball", "hust/6205-inner-ball", "hust/6205-inner-outer", "hust/6205-outer-ball",
+    "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer", "hust/6206-ball", "hust/6206-inner-ball",
+    "hust/6206-inner-outer", "hust/6206-outer-ball",
+  ],
+]
+
+[[tasks.uored-fault]]
+name = "group-1"
+train = [
+  "uored/3", "uored/8", "uored/13", "uored/18", "uored/4", "uored/9", "uored/14", "uored/19", "uored/5",
+  "uored/10", "uored/15", "uored/20",
+]
+validation = ["uored/2", "uored/7", "uored/12", "uored/17"]
+test = ["uored/1", "uored/6", "uored/11", "uored/16"]
+
+[[tasks.uored-fault]]
+name = "group-2"
+train = [
+  "uored/1", "uored/6", "uored/11", "uored/16", "uored/4", "uored/9", "uored/14", "uored/19", "uored/5",
+  "uored/10", "uored/15", "uored/20",
+]
+validation = ["uored/3", "uored/8", "uored/13", "uored/18"]
+test = ["uored/2", "uored/7", "uored/12", "uored/17"]
+
+[[tasks.uored-fault]]
+name = "group-3"
+train = [
+  "uored/1", "uored/6", "uored/11", "uored/16", "uored/2", "uored/7", "uored/12", "uored/17", "uored/5",
+  "uored/10", "uored/15", "uored/20",
+]
+validation = ["uored/4", "uored/9", "uored/14", "uored/19"]
+test = ["uored/3", "uored/8", "uored/13", "uored/18"]
+
+[[tasks.uored-fault]]
+name = "group-4"
+train = [
+  "uored/1", "uored/6", "uored/11", "uored/16", "uored/2", "uored/7", "uored/12", "uored/17", "uored/3",
+  "uored/8", "uored/13", "uored/18",
+]
+validation = ["uored/5", "uored/10", "uored/15", "uored/20"]
+test = ["uored/4", "uored/9", "uored/14", "uored/19"]
+
+[[tasks.uored-fault]]
+name = "group-5"
+train = [
+  "uored/2", "uored/7", "uored/12", "uored/17", "uored/3", "uored/8", "uored/13", "uored/18", "uored/4",
+  "uored/9", "uored/14", "uored/19",
+]
+validation = ["uored/1", "uored/6", "uored/11", "uored/16"]
+test = ["uored/5", "uored/10", "uored/15", "uored/20"]
+
+[[tasks.hust-to-xjtu]]
+name = "all"
+train = [
+  "hust/6204-healthy", "hust/6204-inner", "hust/6204-outer", "hust/6204-inner-outer", "hust/6204-outer-ball",
+  "hust/6205-healthy", "hust/6205-inner", "hust/6205-outer", "hust/6205-ball", "hust/6205-inner-ball",
+  "hust/6205-inner-outer", "hust/6205-outer-ball", "hust/6206-healthy", "hust/6206-inner", "hust/6206-outer",
+  "hust/6206-ball", "hust/6206-inner-ball", "hust/6206-inner-outer", "hust/6206-outer-ball",
+  "hust/6207-healthy", "hust/6207-inner", "hust/6207-outer", "hust/6207-ball", "hust/6207-inner-ball",
+  "hust/6207-inner-outer", "hust/6207-outer-ball",
+]
+validation = [
+  "hust/6208-healthy", "hust/6208-inner", "hust/6208-outer", "hust/6208-ball", "hust/6208-inner-ball",
+  "hust/6208-inner-outer", "hust/6208-outer-ball",
+]
+test = [
+  "xjtu-sy/1_1", "xjtu-sy/2_1", "xjtu-sy/3_1", "xjtu-sy/1_2", "xjtu-sy/2_2", "xjtu-sy/1_3", "xjtu-sy/3_3",
+  "xjtu-sy/2_4", "xjtu-sy/3_4", "xjtu-sy/2_5", "xjtu-sy/3_5",
+]
+
+[[tasks.ims-detection]]
+name = "trial-3"
+train = ["ims/1"]
+validation = ["ims/2"]
+test = ["ims/3"]
+
+[[tasks.paderborn-life]]
+name = "without-B01"
+train = ["paderborn-ldm/B03", "paderborn-ldm/B05", "paderborn-ldm/B11", "paderborn-ldm/B12"]
+validation = []
+test = ["paderborn-ldm/B01"]
+
+[[tasks.paderborn-life]]
+name = "without-B03"
+train = ["paderborn-ldm/B01", "paderborn-ldm/B05", "paderborn-ldm/B11", "paderborn-ldm/B12"]
+validation = []
+test = ["paderborn-ldm/B03"]
+
+[[tasks.paderborn-life]]
+name = "without-B05"
+train = ["paderborn-ldm/B01", "paderborn-ldm/B03", "paderborn-ldm/B11", "paderborn-ldm/B12"]
+validation = []
+test = ["paderborn-ldm/B05"]
+
+[[tasks.paderborn-life]]
+name = "without-B11"
+train = ["paderborn-ldm/B01", "paderborn-ldm/B03", "paderborn-ldm/B05", "paderborn-ldm/B12"]
+validation = []
+test = ["paderborn-ldm/B11"]
+
+[[tasks.paderborn-life]]
+name = "without-B12"
+train = ["paderborn-ldm/B01", "paderborn-ldm/B03", "paderborn-ldm/B05", "paderborn-ldm/B11"]
+validation = []
+test = ["paderborn-ldm/B12"]

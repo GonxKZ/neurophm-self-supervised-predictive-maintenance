@@ -1,0 +1,14 @@
+# Exceptions to the default rule. Each one says why it exists.
+version = 1
+
+[exceptions.ims]  # one record every ten minutes and long stops: fifteen minutes would be a single record
+healthy_minutes = 1440
+step_minutes = 10
+
+[exceptions."xjtu-sy/3_5"]  # its level triples between minutes 7 and 11
+healthy_minutes = 5
+least_records = 5
+
+[exceptions.paderborn-ldm]  # ten minutes of warm-up at 750 rpm, and after that a speed that never stays still
+skip_minutes = 10.5
+speed_exponent = 1  # chosen on trial B01 alone; the other four check it

@@ -1,0 +1,2 @@
+# Without this file Semgrep skips the tests. Here everything in Git is scanned except the lockfile.
+uv.lock
