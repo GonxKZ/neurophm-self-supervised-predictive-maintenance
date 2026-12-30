@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import os
 import signal
 import subprocess
 import sys
@@ -277,14 +278,19 @@ def test_a_run_that_ends_before_its_lock_is_free_is_not_opened_again(monkeypatch
     assert (record.status, record.time.resumed) == ("done", 1)
 
 
-@pytest.mark.parametrize("kind", ["link", "file"])
+@pytest.mark.parametrize("kind", ["link", "file", "closed"])
 def test_a_folder_of_the_runs_that_cannot_be_is_explained(folder: Path, kind: str) -> None:
-    """A link that leads nowhere, such as one to a disk that is not mounted, and a file."""
+    """A link that leads nowhere, such as one to a disk that is not mounted, a file, and a folder of somebody else."""
     if kind == "link":
         folder.symlink_to("nowhere/at/all")
-    else:
+    elif kind == "file":
         folder.write_text("")
-    with pytest.raises(UserError, match=f"the folder of the runs, {folder}: .*File exists"):
+    elif os.geteuid() == 0:
+        pytest.skip("root can write in every folder")
+    else:
+        folder.mkdir(mode=0o500)
+    reason = "Permission denied" if kind == "closed" else "File exists"
+    with pytest.raises(UserError, match=f"the folder of the runs, {folder}: .*{reason}"):
         open_run(FILE, ORDER)
 
 
