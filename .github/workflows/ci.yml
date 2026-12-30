@@ -15,6 +15,11 @@ concurrency:
 env:
   UV_VERSION: "0.14.0"
 
+# GitHub only sets pipefail when the shell is named. Without it, a pipe passes although its first part fails
+defaults:
+  run:
+    shell: bash
+
 jobs:
   python:
     name: Format, lint, types and tests
@@ -30,7 +35,10 @@ jobs:
       - run: make setup
       - run: make check
       - name: The checks leave nothing behind
-        run: test -z "$(git status --porcelain)"
+        run: |
+          left=$(git status --porcelain)
+          echo "$left"
+          test -z "$left"
 
   security:
     name: Security

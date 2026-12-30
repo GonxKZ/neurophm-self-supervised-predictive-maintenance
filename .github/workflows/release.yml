@@ -18,6 +18,11 @@ concurrency:
 env:
   UV_VERSION: "0.14.0"
 
+# GitHub only sets pipefail when the shell is named. Without it, a pipe passes although its first part fails
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Build
@@ -74,7 +79,7 @@ jobs:
         run: |
           checks="repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=required"
           test "$(gh api "$checks" --jq '.check_runs[0].conclusion')" = success
-      - run: sha256sum --check SHA256SUMS
+      - run: sha256sum --check --strict SHA256SUMS
         working-directory: dist
       - run: >-
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY"

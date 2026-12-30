@@ -10,6 +10,11 @@ permissions:
 env:
   UV_VERSION: "0.14.0"
 
+# GitHub only sets pipefail when the shell is named. Without it, a pipe passes although its first part fails
+defaults:
+  run:
+    shell: bash
+
 jobs:
   demonstration:
     name: The demonstration, and its model without PyTorch
