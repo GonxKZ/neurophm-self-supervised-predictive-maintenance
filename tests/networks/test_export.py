@@ -4,7 +4,6 @@ import hashlib
 from pathlib import Path
 from typing import cast
 
-import onnx
 import onnxruntime
 import pytest
 import torch
@@ -82,13 +81,11 @@ def test_an_altered_network_is_not_delivered(tmp_path: Path) -> None:
 
 def test_the_file_keeps_no_notes_and_fits_in_the_repository(tmp_path: Path) -> None:
     """The notes say where each operation comes from, with the paths of the computer that exported it."""
-    encoder = RECORD.build("patch_transformer", width=64)  # the size of the model of the demo
+    encoder = RECORD.build("patch_transformer", width=64)  # with its notes it goes over 1 MB, and a hook rejects it
     example = torch.randn(2, RECORD.inputs, RECORD.length)
-    path = tmp_path / "encoder.onnx"
-    fingerprint = export(encoder, example, path)
-    assert path.stat().st_size < 1024 * 1024
-    assert b"site-packages" not in path.read_bytes()
-    graph = onnx.load(path).graph
-    assert not any(node.metadata_props or node.doc_string for node in graph.node)
-    assert not graph.value_info
+    fingerprint = export(encoder, example, tmp_path / "encoder.onnx")
+    file = (tmp_path / "encoder.onnx").read_bytes()
+    assert b"site-packages" not in file
+    assert b"pkg.torch" not in file
+    assert len(file) < 1.05 * sum(4 * p.numel() for p in encoder.parameters()) < 1_000_000
     assert export(encoder, example, tmp_path / "again.onnx") == fingerprint

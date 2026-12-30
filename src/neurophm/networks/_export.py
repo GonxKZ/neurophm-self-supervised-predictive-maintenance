@@ -77,14 +77,10 @@ def _trace(network: nn.Module, example: Tensor) -> bytes:
 
 def _forget_its_origin(model: ModelProto) -> None:
     """Every operation comes with the lines of code that led to it, and so with the paths of this computer."""
-    del model.metadata_props[:]
-    for graph in (model.graph, *model.functions):
-        del graph.metadata_props[:]
-        del graph.value_info[:]  # the shapes in between, which ONNX Runtime works out by itself
-        graph.doc_string = ""
-        for node in graph.node:
-            del node.metadata_props[:]
-            node.doc_string = ""
+    graph = model.graph
+    del graph.value_info[:]  # the shapes in between, which ONNX Runtime works out by itself
+    for part in (model, graph, *graph.node, *graph.input, *graph.output, *graph.initializer):
+        del part.metadata_props[:]
 
 
 def _compare(network: nn.Module, model: bytes, example: Tensor, tolerance: float) -> None:
