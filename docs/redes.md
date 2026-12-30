@@ -85,7 +85,7 @@ bloque:  entra ─┬─► filtro de 7 ─► ReLU ─► filtro de 7 ─►(+)
 
 Cada bloque suma su resultado a lo que le entró, así que solo tiene que aprender la diferencia, y se pueden poner más capas sin que dejen de aprender. Son diecisiete filtros seguidos, frente a los cinco de `cnn1d`.
 
-**Cuándo conviene.** Cuando `cnn1d` se queda corta y hay ejemplos para llenar más capas. Hace unas tres veces más cuentas.
+**Cuándo conviene.** Cuando `cnn1d` se queda corta y hay ejemplos para llenar más capas. Hace el triple de cuentas.
 
 ### `tcn`: solo mira hacia atrás
 
@@ -120,7 +120,7 @@ Es la red de [Bai, Kolter y Koltun](https://arxiv.org/abs/1803.01271). Un filtro
 
 Las dos llevan una memoria de tramo en tramo, y unas puertas deciden qué se guarda y qué se olvida. La LSTM tiene tres puertas y dos memorias; la GRU, dos puertas y una memoria, y sus celdas necesitan tres cuartas partes de los parámetros.
 
-**Cuándo conviene.** En la tendencia: son dieciséis pasos en orden y la red sale pequeña. En el registro tienen que recorrer ochenta tramos uno detrás de otro, sin poder repartir el trabajo.
+**Cuándo conviene.** En la tendencia: son dieciséis pasos en orden y la red sale pequeña, aunque [aplana los niveles muy altos](#el-nivel-en-la-tendencia). En el registro tienen que recorrer ochenta tramos uno detrás de otro, sin poder repartir el trabajo.
 
 ### `patch_transformer`: la que puede tapar trozos
 
