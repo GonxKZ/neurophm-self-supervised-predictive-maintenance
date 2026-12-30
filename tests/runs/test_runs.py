@@ -6,7 +6,9 @@ import subprocess
 import sys
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager, suppress
+from importlib.machinery import ModuleSpec
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -254,6 +256,37 @@ def test_a_run_that_ends_while_the_runs_are_listed_keeps_its_end(monkeypatch: py
     assert runs.read_run(run.directory) == run.record
 
 
+def test_a_run_that_ends_before_its_lock_is_free_is_not_opened_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What was read of it before having the lock says that there is still something to do."""
+    with cut() as before:
+        pass
+    take = vars(runs)["_take"]
+
+    def end_before_it(directory: Path, patience: float = 0.0) -> int | None:
+        monkeypatch.setattr(runs, "_take", take)
+        with open_run(FILE, ORDER) as other:
+            assert other.directory == directory
+            work(other)
+        return take(directory, patience)
+
+    monkeypatch.setattr(runs, "_take", end_before_it)
+    with open_run(FILE, ORDER) as run:
+        assert run.directory != before.directory
+    record = runs.read_run(before.directory)
+    assert (record.status, record.time.resumed) == ("done", 1)
+
+
+@pytest.mark.parametrize("kind", ["link", "file"])
+def test_a_folder_of_the_runs_that_cannot_be_is_explained(folder: Path, kind: str) -> None:
+    """A link that leads nowhere, such as one to a disk that is not mounted, and a file."""
+    if kind == "link":
+        folder.symlink_to("nowhere/at/all")
+    else:
+        folder.write_text("")
+    with pytest.raises(UserError, match=f"the folder of the runs, {folder}: .*File exists"):
+        open_run(FILE, ORDER)
+
+
 def test_two_processes_never_share_a_run(alive: tuple[subprocess.Popen[str], str]) -> None:
     with open_run(FILE, ORDER) as run:
         assert run.directory.name != alive[1]
@@ -340,7 +373,7 @@ def test_a_run_knows_the_code_the_data_and_the_machine() -> None:
     ("backend", "message"),
     [
         ("native", "NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed"),
-        ("cuda", "NEUROPHM_BACKEND is 'cuda'; it can be python or native"),
+        ("cuda", "NEUROPHM_BACKEND is 'cuda'; it can be auto, python or native"),
     ],
 )
 def test_an_engine_that_is_not_there_is_never_noted(
@@ -351,6 +384,29 @@ def test_an_engine_that_is_not_there_is_never_noted(
     with pytest.raises(UserError, match=message):
         open_run(FILE, ORDER)
     assert not folder.exists()
+
+
+@pytest.mark.parametrize(
+    ("asked", "installed", "noted"),
+    [
+        ("auto", False, "python"),
+        ("auto", True, "native"),
+        ("python", True, "python"),
+        ("native", True, "native"),
+        (None, True, "python"),
+    ],
+)
+def test_the_engine_that_is_noted_is_the_one_that_works(
+    monkeypatch: pytest.MonkeyPatch, asked: str | None, installed: bool, noted: str
+) -> None:
+    module = ModuleType("neurophm_native")
+    module.__spec__ = ModuleSpec("neurophm_native", None)
+    monkeypatch.setitem(sys.modules, "neurophm_native", module if installed else None)
+    monkeypatch.delenv("NEUROPHM_BACKEND", raising=False)
+    if asked is not None:
+        monkeypatch.setenv("NEUROPHM_BACKEND", asked)
+    with open_run(FILE, ORDER) as run:
+        assert run.record.environment.backend == noted
 
 
 def test_an_installed_package_has_no_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

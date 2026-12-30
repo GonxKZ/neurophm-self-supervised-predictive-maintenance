@@ -33,7 +33,7 @@ from typing import Literal, NamedTuple, Self, cast
 
 from pydantic import JsonValue
 
-from neurophm.config import UserError, fingerprint, read_json, runs_folder
+from neurophm.config import UserError, explaining, fingerprint, read_json, runs_folder
 from neurophm.contracts.runs import Code, Data, Environment, ExperimentFile, Measure, Memory, RunRecord, Timing
 from neurophm.files import replacing, sha256_of
 from neurophm.signal.definition import signal_version
@@ -179,16 +179,18 @@ def read_run(directory: Path) -> RunRecord:
 
 
 def _start(new: RunRecord, minutes: float | None) -> Run:
-    name, attempt = new.id, 1
-    while True:
-        directory = runs_folder() / name
-        with suppress(FileExistsError):
-            directory.mkdir(parents=True)
-            lock = _take(directory)
-            if lock is not None:
-                return Run(directory, new.model_copy(update={"id": name}), lock, minutes)
-        attempt += 1  # another run started in the same second
-        name = f"{new.id}-{attempt}"
+    folder, name, attempt = runs_folder(), new.id, 1
+    with explaining(f"the folder of the runs, {folder}"):
+        folder.mkdir(parents=True, exist_ok=True)
+        while True:
+            directory = folder / name
+            with suppress(FileExistsError):
+                directory.mkdir()
+                lock = _take(directory)
+                if lock is not None:
+                    return Run(directory, new.model_copy(update={"id": name}), lock, minutes)
+            attempt += 1  # another run started in the same second
+            name = f"{new.id}-{attempt}"
 
 
 def _describe(file: ExperimentFile, command: Sequence[str]) -> RunRecord:
@@ -318,19 +320,25 @@ def _fingerprint_of_the_code() -> str:
 
 def _environment() -> Environment:
     """What is known before the run touches the GPU; the rest is noted when it closes."""
-    backend = os.environ.get("NEUROPHM_BACKEND", "python")
-    if backend not in ("python", "native"):
-        raise UserError(f"NEUROPHM_BACKEND is '{backend}'; it can be python or native")
-    if backend == "native" and find_spec("neurophm_native") is None:
-        raise UserError("NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed")
     try:
         torch = version("torch")
     except PackageNotFoundError:
         torch = None
     python = platform.python_version()
     return Environment(
-        python=python, cpu=_processor(), gpu=None, torch=torch, cuda=None, precision="float32", backend=backend
+        python=python, cpu=_processor(), gpu=None, torch=torch, cuda=None, precision="float32", backend=_backend()
     )
+
+
+def _backend() -> Literal["python", "native"]:
+    """The engine that the heavy computations will really use, whatever was asked for."""
+    asked = os.environ.get("NEUROPHM_BACKEND", "python")
+    if asked not in ("auto", "python", "native"):
+        raise UserError(f"NEUROPHM_BACKEND is '{asked}'; it can be auto, python or native")
+    installed = find_spec("neurophm_native") is not None
+    if asked == "native" and not installed:
+        raise UserError("NEUROPHM_BACKEND is 'native', and its module, neurophm_native, is not installed")
+    return "native" if installed and asked != "python" else "python"
 
 
 def _processor() -> str:
