@@ -225,7 +225,7 @@ def test_a_badly_made_component_is_caught(
 def test_names_outside_the_list_are_never_imported() -> None:
     assert {"gru", "patch_transformer"} <= set(available("networks"))
     for name in ("base", "../os", "os", "_x", "GRU"):
-        with pytest.raises(UserError, match=r"unknown networks .*; available: .*gru, patch_transformer"):
+        with pytest.raises(UserError, match=r"unknown networks .*; available: .*gru, .*patch_transformer"):
             load("networks", name)
 
 
