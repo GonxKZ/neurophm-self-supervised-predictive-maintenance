@@ -121,7 +121,7 @@ Estos son los nombres con los que los experimentos escriben sus medidas en `meas
 
 ## Lo que ya se sabía
 
-Los rodamientos son públicos, y para diseñar el proyecto se habían medido con ellos varios métodos sencillos, sin ninguna red. Los umbrales no se han elegido a ciegas:
+Los rodamientos son públicos, y para diseñar el proyecto se habían medido con ellos varios métodos sencillos. También se llegaron a entrenar algunas redes, para saber cuánto tardan y como ensayo de H1 y H6, pero no se puntuó ninguna. Los umbrales no se han elegido a ciegas:
 
 - **La alarma** se escogió entre siete reglas mirando estos mismos ensayos, también los que puntúan. Se buscó la que menos cambia al mover sus ajustes, no la que da menos error, pero lo que consiga aquí será algo optimista.
 - **H1.** Una versión lineal de la predicción de representaciones, que se resuelve sin entrenar, guardaba más identidad si no se restaba el arranque.

@@ -85,7 +85,7 @@ Calibrar con los minutos de todos los rodamientos juntos no cumple lo que promet
 - **Pocos rodamientos dicen poco.** Acertar en 16 de 16 deja un intervalo que empieza en el 79 %.
 - La promesa es para el conjunto, no para cada condición de trabajo, y supone que el rodamiento nuevo se parece a los de calibración. En otro banco hay que volver a medirla.
 
-Con las averías se hace lo mismo. `fault_threshold` y `fault_set` dan, en lugar de una etiqueta, todas las que no se pueden descartar, y la verdadera está en el conjunto en todos los registros de un rodamiento nuevo con la probabilidad pedida. Un conjunto con todas las etiquetas también acierta siempre, así que se publica cuántas lleva de media.
+Con las averías se hace lo mismo. `fault_threshold` y `fault_set` dan, en lugar de una etiqueta, todas las que no se pueden descartar, y la verdadera está en el conjunto en todos los registros de un rodamiento nuevo con la probabilidad pedida. Un conjunto con todas las etiquetas también acierta siempre, así que al lado tiene que ir cuántas lleva de media.
 
 ## Averías
 

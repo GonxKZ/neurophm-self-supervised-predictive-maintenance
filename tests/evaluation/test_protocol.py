@@ -22,7 +22,7 @@ XJTU = {f"xjtu-sy/{condition}_{number}" for condition in (1, 2, 3) for number in
 # in the cage.
 OUTER = {f"xjtu-sy/{b}" for b in ("1_1", "1_2", "1_3", "2_2", "2_4", "2_5", "3_1", "3_5")}
 INNER = {f"xjtu-sy/{b}" for b in ("2_1", "3_3", "3_4")}
-FIRST_DAY = "4c0c668caaef52a1cf80a0902f11e31c85ee3a9e9731e5f4ab0286728228f76c"
+FIRST_DAY = "8425f1370a65a6b064abeadd8ba0fb1d6c1550336c3154f2876c58024bcb24ce"
 LEARNING = {f"femto/{b}" for b in ("1_1", "1_2", "2_1", "2_2", "3_1", "3_2")}  # the official ones of FEMTO
 
 

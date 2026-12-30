@@ -224,6 +224,7 @@ def test_removing_the_level_is_told_as_the_error_that_it_adds() -> None:
     assert found.value == pytest.approx(0.25, abs=0.005)  # the half minute that is added to both
     just_more, just_less = (verdict("H5", less_error("H5", 1 / rise, 0.0)).quantities[0] for rise in (1.11, 1.09))
     assert (just_more.passes, just_less.fails) == (True, True)
+    assert (just_more.p, just_less.p) == (0.5**22, 1)  # to add a tenth is to take away one part of eleven
 
 
 @pytest.mark.parametrize(
@@ -312,6 +313,12 @@ def test_what_is_missing_is_said_and_nothing_is_decided() -> None:
         "faltan medidas de xjtu-sy/2_3 de latent_forecast en xjtu-life/group-3; "
         "faltan medidas de xjtu-sy/2_3 de masked_autoencoder en xjtu-life/group-3"
     )
+
+
+def test_the_order_is_tested_in_each_bearing_against_six_pairs_out_of_ten() -> None:
+    more, less = (verdict("H10", ordered(share, noise=0)).quantities[0] for share in (0.61, 0.59))
+    assert (more.p, less.p) == (0.5**26, 1)
+    assert (more.passes, less.fails) == (True, True)
 
 
 def test_trees_that_only_answer_after_the_alarm_are_a_mistake_of_the_experiment() -> None:
