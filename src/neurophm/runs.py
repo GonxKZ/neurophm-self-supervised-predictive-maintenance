@@ -31,9 +31,9 @@ from pathlib import Path
 from types import TracebackType
 from typing import Literal, NamedTuple, Self, cast
 
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue
 
-from neurophm.config import UserError, explain, fingerprint, runs_folder
+from neurophm.config import UserError, fingerprint, read_json, runs_folder
 from neurophm.contracts.runs import Code, Data, Environment, ExperimentFile, Measure, Memory, RunRecord, Timing
 from neurophm.files import replacing, sha256_of
 from neurophm.signal.definition import signal_version
@@ -175,13 +175,7 @@ def all_runs() -> list[tuple[Path, RunRecord | None]]:
 
 
 def read_run(directory: Path) -> RunRecord:
-    path = directory / _RECORD
-    try:
-        return RunRecord.model_validate_json(path.read_bytes())
-    except FileNotFoundError:
-        raise UserError(f"{path} does not exist") from None
-    except ValidationError as error:
-        raise UserError(f"{path}: {explain(error)}") from error
+    return read_json(directory / _RECORD, RunRecord)
 
 
 def _start(new: RunRecord, minutes: float | None) -> Run:

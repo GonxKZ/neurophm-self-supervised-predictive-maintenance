@@ -11,9 +11,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal, cast
 
-from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic import BaseModel, JsonValue
 
-from neurophm.config import Choice, UserError, explain
+from neurophm.config import Choice, UserError, check, explaining
 
 type Kind = Literal["networks", "objectives", "life", "classifiers", "detectors", "datasets", "experiments", "commands"]
 _NAME = re.compile(r"[a-z][a-z0-9_]*")
@@ -45,10 +45,8 @@ def load(kind: Kind, name: str) -> object:
 def _check(kind: Kind, choice: Choice) -> tuple[object, BaseModel]:
     module = load(kind, choice.name)
     params: type[BaseModel] = getattr(module, "Params")  # noqa: B009 - the module type has no such attribute
-    try:
-        return module, params.model_validate(choice.params)
-    except ValidationError as error:
-        raise UserError(f"{kind}/{choice.name}: {explain(error)}") from error
+    with explaining(f"{kind}/{choice.name}"):
+        return module, check(params, choice.params)
 
 
 def create[T](kind: Kind, choice: Choice, expected: type[T], /, **context: object) -> T:

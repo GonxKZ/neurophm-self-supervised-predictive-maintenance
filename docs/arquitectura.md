@@ -51,7 +51,7 @@ Tres reglas las mantienen separadas, y `tests/test_architecture.py` comprueba la
 
 `networks/gru.py` es la red `gru`. Añadir otra es añadir un archivo: no hay lista que editar. [El ADR 002](adr/002-componentes-por-nombre.md) cuenta por qué, y [`desarrollo.md`](desarrollo.md#añadir-un-componente), cómo se hace.
 
-Un archivo de `configs/` nombra un experimento, y sus parámetros pueden nombrar más componentes. Antes de ejecutar nada, el programa comprueba los nombres y las claves hasta el último nivel y apunta en `run.json` el valor de cada parámetro, también los que nadie escribió.
+Un archivo de `configs/` nombra un experimento, y sus parámetros pueden nombrar más componentes. Antes de ejecutar nada, el programa comprueba los nombres, las claves y los tipos hasta el último nivel (`"1"` y `true` no son números) y apunta en `run.json` el valor de cada parámetro, también los que nadie escribió.
 
 ## La alarma
 

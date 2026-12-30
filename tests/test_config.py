@@ -1,10 +1,12 @@
 """A configuration file is either valid or rejected with a message that says what is wrong and where."""
 
+import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from neurophm.config import Choice, UserError, fingerprint, read_toml
+from neurophm.config import Choice, UserError, fingerprint, read_json, read_toml
 from neurophm.contracts.runs import ExperimentFile
 
 
@@ -36,9 +38,46 @@ def test_a_wrong_file_says_what_is_wrong_and_where(tmp_path: Path, text: str, me
         read_toml(write(tmp_path, text), ExperimentFile)
 
 
-def test_a_file_that_is_missing_is_named(tmp_path: Path) -> None:
-    with pytest.raises(UserError, match=r"nothing\.toml.*does not exist"):
-        read_toml(tmp_path / "nothing.toml", ExperimentFile)
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (
+            "seeds = ['0']\n[experiment]\nname = 'demo'\n",
+            r"experiment\.toml: seeds\.0: Input should be a valid integer",
+        ),
+        (
+            "seeds = [true]\n[experiment]\nname = 'demo'\n",
+            r"experiment\.toml: seeds\.0: Input should be a valid integer",
+        ),
+        ("seeds = [0]\nminutes = '20'\n[experiment]\nname = 'demo'\n", r"minutes: Input should be a valid number"),
+        ("seeds = [0]\nminutes = true\n[experiment]\nname = 'demo'\n", r"minutes: Input should be a valid number"),
+    ],
+)
+def test_only_a_number_is_a_number(tmp_path: Path, text: str, message: str) -> None:
+    with pytest.raises(UserError, match=message):
+        read_toml(write(tmp_path, text), ExperimentFile)
+
+
+def test_json_is_read_with_the_same_rules(tmp_path: Path) -> None:
+    path = write(tmp_path, '{"experiment": {"name": "demo"}, "seeds": [0, 1], "minutes": 20}')
+    assert read_json(path, ExperimentFile) == ExperimentFile(experiment=Choice(name="demo"), seeds=(0, 1), minutes=20.0)
+    with pytest.raises(UserError, match=r"experiment\.toml: seeds\.0: Input should be a valid integer"):
+        read_json(write(tmp_path, '{"experiment": {"name": "demo"}, "seeds": ["0"]}'), ExperimentFile)
+    with pytest.raises(UserError, match=r"experiment\.toml: Invalid JSON"):
+        read_json(write(tmp_path, "seeds = [0]"), ExperimentFile)
+
+
+@pytest.mark.parametrize("read", [read_toml, read_json])
+def test_a_file_that_cannot_be_read_is_named(
+    tmp_path: Path, read: Callable[[Path, type[ExperimentFile]], ExperimentFile]
+) -> None:
+    with pytest.raises(UserError, match=r"nothing\.toml does not exist"):
+        read(tmp_path / "nothing.toml", ExperimentFile)
+    with pytest.raises(UserError, match=f"{re.escape(str(tmp_path))}: .*Is a directory"):
+        read(tmp_path, ExperimentFile)
+    (tmp_path / "binary").write_bytes(b"\xff\xfe")
+    with pytest.raises(UserError, match=r"binary: "):
+        read(tmp_path / "binary", ExperimentFile)
 
 
 def test_the_fingerprint_depends_on_the_content_and_not_on_the_order_of_the_keys() -> None:

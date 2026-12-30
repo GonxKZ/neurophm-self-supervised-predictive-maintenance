@@ -4,7 +4,8 @@ import hashlib
 import json
 import os
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -36,15 +37,39 @@ def explain(error: ValidationError) -> str:
     return "; ".join(": ".join(filter(None, [".".join(map(str, e["loc"])), e["msg"]])) for e in error.errors())
 
 
-def read_toml[T: BaseModel](path: Path, model: type[T]) -> T:
+def check[T: BaseModel](model: type[T], values: Mapping[str, object]) -> T:
+    """The model with those values, among which neither `"1"` nor `true` is a number.
+
+    They are read twice because each reading lets something through. The first one admits those two. The second one, as
+    strict JSON, admits a NaN among the parameters that no component has checked yet.
+    """
+    model.model_validate(values)
+    return model.model_validate_json(json.dumps(values), strict=True)
+
+
+@contextmanager
+def explaining(what: Path | str) -> Generator[None]:
+    """Whatever goes wrong with it, from its content to the disk that has it, becomes a message that names it."""
     try:
-        return model.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
+        yield
+    except UserError:
+        raise
     except FileNotFoundError:
-        raise UserError(f"{path} does not exist") from None
+        raise UserError(f"{what} does not exist") from None
     except ValidationError as error:
-        raise UserError(f"{path}: {explain(error)}") from error
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        raise UserError(f"{path}: {error}") from error
+        raise UserError(f"{what}: {explain(error)}") from error
+    except (OSError, ValueError) as error:  # the last one also comes from the encoding and from TOML
+        raise UserError(f"{what}: {error}") from error
+
+
+def read_toml[T: BaseModel](path: Path, model: type[T]) -> T:
+    with explaining(path):
+        return check(model, tomllib.loads(path.read_text(encoding="utf-8")))
+
+
+def read_json[T: BaseModel](path: Path, model: type[T]) -> T:
+    with explaining(path):
+        return model.model_validate_json(path.read_bytes(), strict=True)
 
 
 def fingerprint(value: BaseModel | Mapping[str, JsonValue]) -> str:

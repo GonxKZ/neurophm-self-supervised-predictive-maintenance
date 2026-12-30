@@ -16,10 +16,9 @@ from typing import Literal
 import numpy as np
 import polars as pl
 from numpy.typing import NDArray
-from pydantic import ValidationError
 
 from neurophm.components import create
-from neurophm.config import Choice, Strict, UserError, data_folder, explain, fingerprint
+from neurophm.config import Choice, Strict, UserError, data_folder, fingerprint, read_json
 from neurophm.contracts.datasets import DatasetSource, RecordRow
 from neurophm.contracts.runs import Sha256
 from neurophm.contracts.signals import Geometry, Signal
@@ -75,13 +74,10 @@ class Store:
         """`folder` is `neurophm.config.data_folder()` unless a test gives another one."""
         self.dataset = dataset
         self.folder = (folder or data_folder()) / dataset
-        try:
-            manifest = StoreManifest.model_validate_json((self.folder / _MANIFEST).read_bytes())
-        except FileNotFoundError:
+        if not (self.folder / _MANIFEST).exists():
             place = f"{self.folder} (NEUROPHM_DATA says where the data are)"
-            raise UserError(f"there are no converted files of '{dataset}' in {place}") from None
-        except ValidationError as error:
-            raise UserError(f"{self.folder / _MANIFEST}: {explain(error)}") from error
+            raise UserError(f"there are no converted files of '{dataset}' in {place}")
+        manifest = read_json(self.folder / _MANIFEST, StoreManifest)
         records = self._file(_RECORDS)
         if sha256_of(records) != manifest.files.get(_RECORDS):
             raise UserError(f"{records} has changed since it was converted")

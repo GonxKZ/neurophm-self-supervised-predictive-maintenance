@@ -46,6 +46,8 @@ Los módulos que empiezan por `_` son ayudas de su carpeta y no se pueden nombra
 
 Si lo que falla lo puede arreglar quien ejecuta la orden (una clave mal escrita, unos datos que no están), lanza `UserError` con un mensaje que diga qué pasa y dónde. La línea de órdenes lo enseña sin la traza.
 
+Para leer un archivo están `read_toml` y `read_json`, de `config.py`. Comprueban los tipos sin convertir nada y ponen el nombre del archivo en el mensaje.
+
 ## Escribir un experimento
 
 Un experimento se parte en unidades de trabajo que se puedan repetir por separado. Cada una depende solo de la configuración, de los datos y de su semilla:
