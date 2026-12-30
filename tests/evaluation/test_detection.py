@@ -159,6 +159,14 @@ def test_a_detector_that_never_goes_quiet_does_not_pass_for_one_with_few_alarms(
     assert false_alarm_threshold([case], [always]) == 5
 
 
+def test_joining_its_false_alarms_does_not_lower_the_threshold() -> None:
+    """Below 6 there are three alarms in two days. Below 4 they are a single one that lasts fifteen hours."""
+    scores = np.zeros(60)
+    scores[10:25] = 4
+    scores[[10, 14, 18]] = 6
+    assert false_alarm_threshold([turning("toy/1", 60, (52, 52))], [scores]) == 6
+
+
 def test_without_healthy_hours_there_is_no_threshold() -> None:
     with pytest.raises(ValueError, match="no healthy hour"):
         false_alarm_threshold([turning("toy/1", 10)], [np.zeros(10)])

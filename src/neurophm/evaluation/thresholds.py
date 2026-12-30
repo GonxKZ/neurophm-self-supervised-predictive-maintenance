@@ -10,10 +10,10 @@ from neurophm.evaluation.detection import episodes, trials
 
 
 def false_alarm_threshold(cases: Sequence[Case], scores: Sequence[Double], healthy_hours: float = 24.0) -> float:
-    """The smallest one with at most one episode of false alarm for every `healthy_hours` of training.
+    """The last one, going down from the highest, with at most one false alarm for every `healthy_hours` of training.
 
-    The alarm is on while the score is above it. Only the hours without alarm count: otherwise a detector that never
-    goes quiet would have one single episode per bearing, and it would be the best one of all.
+    The alarm is on while the score is above it. Only the hours without alarm count, and it stops at the first excess:
+    otherwise a detector that never goes quiet would have a single episode per bearing, and would be the best of all.
     """
     training = [(trial, trial.healthy()) for trial in trials(cases, scores)]
     values = np.unique(np.concatenate([trial.scores[healthy] for trial, healthy in training]))

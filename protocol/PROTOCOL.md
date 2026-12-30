@@ -117,7 +117,7 @@ Estos son los nombres con los que los experimentos escriben sus medidas en `meas
 - **Las etiquetas se cuentan en rodamientos enteros.** Con dos, el modelo ve el final de los dos primeros de cada orden de `label_orders`, y hay cinco órdenes fijos. Un rodamiento sin etiqueta se corta antes de fallar, donde dice `cuts`. El codificador de registro es la excepción: ve enteros los ensayos con los que se preentrena, y ninguno de ellos puntúa.
 - **Los pasos del ajuste.** Se eligen entre 100, 200, 400 y 800 una vez por reparto y por forma de empezar, con todas las etiquetas y los rodamientos de validación, y valen para cualquier número de etiquetas. FEMTO usa la mediana de los cinco repartos de XJTU-SY. No hay parada temprana.
 - **La cota.** α = 0,2 y un margen de treinta minutos, lo que se supone que necesita quien tiene que reaccionar. Se calibra con los rodamientos de entrenamiento, cada uno predicho por una red que no lo ha visto, tampoco en su preentrenamiento. Lo único que esas redes comparten con la principal es cuántos pasos dura el ajuste.
-- **El umbral de los detectores.** El más bajo que, en los rodamientos de entrenamiento, dé como mucho un episodio de falsa alarma por cada 24 horas sanas sin alarma. En FEMTO los seis de entrenamiento suman unas diez horas sanas, así que allí no se admite ninguna.
+- **El umbral de los detectores.** Sale de los rodamientos de entrenamiento: se baja desde la puntuación más alta de sus horas sanas y se para antes de pasar de un episodio de falsa alarma por cada 24 horas sanas sin alarma. En FEMTO los seis de entrenamiento suman unas diez horas sanas, así que allí no se admite ninguna.
 
 ## Lo que ya se sabía
 

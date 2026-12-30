@@ -22,6 +22,7 @@ XJTU = {f"xjtu-sy/{condition}_{number}" for condition in (1, 2, 3) for number in
 # in the cage.
 OUTER = {f"xjtu-sy/{b}" for b in ("1_1", "1_2", "1_3", "2_2", "2_4", "2_5", "3_1", "3_5")}
 INNER = {f"xjtu-sy/{b}" for b in ("2_1", "3_3", "3_4")}
+FIRST_DAY = "4c0c668caaef52a1cf80a0902f11e31c85ee3a9e9731e5f4ab0286728228f76c"
 LEARNING = {f"femto/{b}" for b in ("1_1", "1_2", "2_1", "2_2", "3_1", "3_2")}  # the official ones of FEMTO
 
 
@@ -33,6 +34,11 @@ def splits() -> Splits:
 def test_nothing_that_is_frozen_has_changed_without_a_reason() -> None:
     """If it fails, its message is the header that protocol/deviations/ needs."""
     Protocol(ROOT).check()
+
+
+def test_the_fingerprints_of_the_first_day_are_the_same_as_ever() -> None:
+    """A change goes to protocol/deviations/. Writing it in frozen.toml instead would leave no trace of it."""
+    assert sha256_of(PROTOCOL / "frozen.toml") == FIRST_DAY
 
 
 def test_every_task_has_its_folds(splits: Splits) -> None:
