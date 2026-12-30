@@ -40,12 +40,15 @@ def _exit(minutes: Double, level: Double, rule: HealthRule) -> int | None:
 
 
 def _cut(level: Double) -> int | None:
-    """The cut with the least squared error between a constant and a line that follows it, on the loudest channel."""
-    y = np.fmax.reduce(level, axis=1)
-    n = len(y)
+    """The cut with the least squared error between a constant and a line that follows it, on the loudest channel.
+
+    Only the records with a known level count: a single NaN would spread through the sums to every cut.
+    """
+    loudest = np.fmax.reduce(level, axis=1)
+    known = np.flatnonzero(np.isfinite(loudest))
+    x, y, n = known.astype(np.float64), loudest[known], len(known)
     if n < 2 * _SHORTEST:
         return None
-    x = np.arange(n, dtype=np.float64)
     before = np.zeros((5, n + 1))
     before[:, 1:] = np.cumsum([y, y * y, x, x * x, x * y], axis=1)
     cuts = np.arange(_SHORTEST, n - _SHORTEST + 1)
@@ -55,4 +58,4 @@ def _cut(level: Double) -> int | None:
     sxx = right[3] - right[2] ** 2 / count
     sxy = right[4] - right[2] * right[0] / count
     line = right[1] - right[0] ** 2 / count - sxy**2 / sxx
-    return int(cuts[np.argmin(flat + line)])
+    return int(known[cuts[np.argmin(flat + line)]])

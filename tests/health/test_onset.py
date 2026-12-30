@@ -1,6 +1,9 @@
 """The start of the wear, seen from the end. It only makes labels and scores."""
 
+from dataclasses import replace
+
 import numpy as np
+import pytest
 
 from neurophm.contracts.health import HealthRule
 from neurophm.health.onset import find_onsets
@@ -41,3 +44,24 @@ def test_a_lost_sensor_does_not_move_the_onset() -> None:
     whole = find_onsets(past, RULE)
     past.rms[90:, 1] = np.nan
     assert find_onsets(past, RULE).last_exit == whole.last_exit
+
+
+@pytest.mark.parametrize("lost", ["level", "speed"])
+def test_records_without_a_level_do_not_move_the_onset(lost: str) -> None:
+    """All their sensors read zero, or nobody knows their speed and the rule needs it."""
+    rule = HealthRule(speed_exponent=1)
+    past, speed = wearing(life=200, start=120), np.full(200, 35.0)
+    whole = find_onsets(replace(past, speed_hz=speed), rule)
+    unknown = [30, 60, 61, 62, 63, 150]
+    if lost == "level":
+        past.rms[unknown] = 0.0
+    else:
+        speed[unknown] = np.nan
+    assert find_onsets(replace(past, speed_hz=speed), rule) == whole
+
+
+def test_a_life_with_too_few_known_levels_has_no_cut() -> None:
+    past = wearing(life=12, start=6)
+    assert find_onsets(past, HealthRule(least_records=1)).two_segments is not None
+    past.rms[[1, 3, 8]] = 0.0
+    assert find_onsets(past, HealthRule(least_records=1)).two_segments is None
