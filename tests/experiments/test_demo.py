@@ -9,18 +9,23 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from torch import Tensor
 
 from neurophm.cli import main
 from neurophm.contracts.assessment import Assessment
 from neurophm.contracts.health import HealthRules
 from neurophm.contracts.life import to_log
+from neurophm.contracts.nn import Batch, Objective, Pairing, Sampler
 from neurophm.datasets._cases import make_cases
 from neurophm.datasets._features import read_features
 from neurophm.datasets._store import Store
+from neurophm.experiments import demo
 from neurophm.files import sha256_of
 from neurophm.life.rms_line import Params, build
 from neurophm.runs import all_runs, read_run
 from neurophm.serving.bundle import Bundle
+from neurophm.signal.windows import windows
+from neurophm.training.step import Plan, Trainer
 
 SMALL = """
 seeds = [0]
@@ -88,6 +93,41 @@ def test_no_line_has_seen_the_bearing_that_it_is_asked_about(finished: Path) -> 
         left = left_out.ending.remaining(left_out.trajectory.minutes)
         excess = line.predict(left_out.trajectory)[:, 0] - to_log(left)
         assert member.margins == (pytest.approx(np.nanmax(excess[left >= 30])),)
+
+
+def test_the_encoder_learns_from_the_known_bearings_and_is_measured_on_the_new_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer does not use the encoder, so nothing else would notice a leak: its error would just look better."""
+    trainers: list[Trainer] = []
+
+    class Watched(Trainer):
+        def __init__(self, objective: Objective, sampler: Sampler, plan: Plan, generator: torch.Generator) -> None:
+            super().__init__(objective, sampler, plan, generator)
+            trainers.append(self)
+
+    monkeypatch.setattr(demo, "Trainer", Watched)
+    assert main(order(tmp_path)) == 0
+    folder = all_runs()[-1][0]
+    store = Store("synthetic", folder / "data")
+    cut = {f"synthetic/{number}": list[Tensor]() for number in range(1, 7)}
+    for row, bearing in enumerate(store.table["bearing"]):
+        cut[bearing] += torch.from_numpy(windows(store.signal(row))).reshape(-1, 1, 2560)
+
+    (trainer,) = trainers
+    owner = {window.numpy().tobytes(): bearing for bearing, own in cut.items() for window in own}
+    taught = trainer.sampler.batch(2000, Pairing.NONE, torch.Generator().manual_seed(0)).x  # there are about 1,200
+    assert {owner[window.numpy().tobytes()] for window in taught} == {f"synthetic/{number}" for number in range(1, 6)}
+
+    new = torch.stack(cut["synthetic/6"])
+    batch = Batch(new, torch.zeros(len(new), dtype=torch.long), bearings=1)
+    with torch.no_grad():
+        error = trainer.objective.losses(batch, torch.Generator().manual_seed(0))["reconstruction"].item()
+    with (folder / "measures.csv").open(encoding="utf-8") as file:
+        measured = {
+            row["bearing"]: float(row["value"]) for row in csv.DictReader(file) if row["metric"] == "reconstruction"
+        }
+    assert measured == {"synthetic/6": pytest.approx(error)}
 
 
 def test_the_measures_are_those_of_the_encoder_and_of_the_line(finished: Path) -> None:

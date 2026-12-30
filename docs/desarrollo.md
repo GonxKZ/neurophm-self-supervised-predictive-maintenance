@@ -67,6 +67,7 @@ def run(self, recorder: Recorder) -> None:
 - En CPU, el número de hilos de PyTorch cambia las últimas cifras. Si las medidas salen de un entrenamiento en CPU, fíjalo, como hace la demostración.
 - Para contar lo que pasa se usa `logging`. Solo los módulos de `commands` escriben en la salida.
 - `build` junta las piezas una vez. Así, las que no encajan se saben antes de que exista la ejecución.
+- Una prueba apunta qué rodamientos llegan a cada cosa que aprende, también al codificador. Si se cuela uno de los reservados no hay ningún error, solo resultados mejores. En [`tests/experiments/test_demo.py`](../tests/experiments/test_demo.py) hay una para el codificador y otra para la recta.
 
 [`experiments/demo.py`](../src/neurophm/experiments/demo.py) hace todo esto.
 
