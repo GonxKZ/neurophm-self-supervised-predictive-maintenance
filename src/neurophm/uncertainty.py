@@ -20,9 +20,11 @@ def margin(low: Double, true: Double, reaction_minutes: float) -> float | None:
 def cross_bound(lows: Double, margins: Double, miscoverage: float) -> Double:
     """[rows]. `lows` is [bearings, rows]: row i comes from a model that did not see calibration bearing i.
 
-    Minus infinity, which promises nothing, when there are too few bearings for that miscoverage.
+    Minus infinity, which promises nothing, when there are too few bearings for that miscoverage. A model that did not
+    answer (NaN) counts as the lowest: the sort would leave it above all the others.
     """
     position = math.floor(round(miscoverage * (len(margins) + 1), 9))  # 0.29 x 100 gives 28.999999999999996
     if position == 0:
         return np.full(lows.shape[1], -np.inf)
-    return np.sort(lows - margins[:, None], axis=0)[position - 1]
+    corrected = np.where(np.isnan(lows), -np.inf, lows) - margins[:, None]
+    return np.sort(corrected, axis=0)[position - 1]

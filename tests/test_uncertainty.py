@@ -50,6 +50,13 @@ def test_the_position_is_not_lost_in_the_rounding(bearings: int, miscoverage: fl
     assert cross_bound(lows, np.zeros(bearings), miscoverage)[0] == position
 
 
+def test_a_model_that_did_not_answer_counts_as_the_lowest() -> None:
+    """Sorting leaves a NaN at the end, as if it had promised more than any other."""
+    lows = np.array([[np.nan, np.nan], [3.0, np.nan], [4.0, 4.0], [5.0, 5.0]])
+    np.testing.assert_array_equal(cross_bound(lows, np.zeros(4), 0.2), [-np.inf, -np.inf])
+    np.testing.assert_array_equal(cross_bound(lows, np.zeros(4), 0.4), [3, -np.inf])
+
+
 @pytest.mark.parametrize(("bearings", "miscoverage"), [(3, 0.2), (8, 0.1), (0, 0.2)])
 def test_with_too_few_bearings_there_is_no_promise(bearings: int, miscoverage: float) -> None:
     bound = cross_bound(np.full((bearings, 2), 5.0), np.zeros(bearings), miscoverage)

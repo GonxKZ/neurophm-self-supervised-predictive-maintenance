@@ -54,9 +54,12 @@ class LineEstimator:
             if start is None or not case.ending.failed:
                 continue
             x = level_features(case.trajectory)[start:-1, 0]
-            xs.append(x)
-            ys.append(to_log(case.ending.remaining(case.trajectory.minutes))[start:-1])
-            weights.append(np.full(len(x), 1 / max(len(x), 1)))
+            y = to_log(case.ending.remaining(case.trajectory.minutes))[start:-1]
+            known = np.isfinite(x)  # a single NaN would spread to the whole line
+            if known.any():
+                xs.append(x[known])
+                ys.append(y[known])
+                weights.append(np.full(known.sum(), 1 / known.sum()))
         if not xs:
             raise ValueError("no training bearing failed after an alarm")
         x, y, w = np.concatenate(xs), np.concatenate(ys), np.concatenate(weights)

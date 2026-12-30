@@ -56,6 +56,20 @@ def test_only_the_bearings_that_failed_after_an_alarm_teach(cases: list[Case]) -
         fit([stopped, silent])
 
 
+def test_the_rows_without_a_level_teach_nothing(cases: list[Case]) -> None:
+    """After five of them in a row, the smoothed level is not known either."""
+    first, *others, test = cases
+    assert first.trajectory.alarm is not None
+    level = first.trajectory.level.copy()
+    level[first.trajectory.alarm + 4 :][:7] = np.nan
+    gap = replace(first, trajectory=replace(first.trajectory, level=level))
+    assert np.isnan(level_features(gap.trajectory)[first.trajectory.alarm :, 0]).sum() == 3
+    expected = fit([first, *others]).predict(test.trajectory)
+    np.testing.assert_allclose(fit([gap, *others]).predict(test.trajectory), expected, rtol=0.02)
+    level[first.trajectory.alarm - 4 :] = np.nan
+    np.testing.assert_array_equal(fit([gap, *others]).predict(test.trajectory), fit(others).predict(test.trajectory))
+
+
 def test_every_bearing_weighs_the_same_whatever_it_lasted(cases: list[Case]) -> None:
     """With one flat bearing of each length, the answer is the mean of both, not of all their rows."""
     flat = [replace(c, trajectory=replace(c.trajectory, level=0 * c.trajectory.level)) for c in (cases[0], cases[5])]
