@@ -4,4 +4,17 @@ Copyright (c) 2026 GONZALO GARCÍA LAMA
 Distributed under the MIT License, in the file LICENSE.
 
 This repository contains no dataset and no weights. Whoever runs the code
-downloads each dataset from its source, under the terms of that source.
+downloads each dataset from its source, under the terms of that source. What
+it has of each one is the address, the size and the SHA-256 of its files.
+
+Three of the datasets are under the Creative Commons Attribution 4.0
+International licence (https://creativecommons.org/licenses/by/4.0/):
+
+- N. D. Thuan, H. S. Hong. HUST bearing: a practical dataset for ball bearing
+  fault diagnosis. Mendeley Data, V3, 2023. doi:10.17632/cbv7jyx4p9.3
+- M. Sehri, P. Dumond. University of Ottawa Rolling-element Dataset -
+  Vibration and Acoustic Faults under Constant Load and Speed conditions
+  (UORED-VAFCLS). Mendeley Data, V5, 2023. doi:10.17632/y2px5tg92h.5
+- O. K. Aimiyekagbon. Run-to-failure data set of ball bearings subjected to
+  time-varying load and speed conditions. Zenodo, 2024.
+  doi:10.5281/zenodo.10868257
