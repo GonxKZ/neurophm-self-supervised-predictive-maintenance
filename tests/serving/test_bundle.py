@@ -103,13 +103,13 @@ def hours(answer: dict[str, object], value: float) -> None:
 
 def test_a_file_that_somebody_changed_is_rejected(folder: Path) -> None:
     change(folder, "expected.json", lambda answer: hours(answer, 1.0), sign=False)
-    with pytest.raises(UserError, match=r"expected.json is not the file that was exported"):
+    with pytest.raises(UserError, match=r"model/expected\.json: this is not the file that was exported"):
         Bundle.load(folder)
 
 
 def test_a_model_that_answers_something_else_is_rejected(folder: Path) -> None:
     change(folder, "expected.json", lambda answer: hours(answer, 1.0), sign=True)
-    with pytest.raises(UserError, match=r"self-test of .*model: remaining_life.median_h is .*, and it should be 1.0"):
+    with pytest.raises(UserError, match=r"model/manifest\.json: remaining_life\.median_h is .*, and it should be 1\.0"):
         Bundle.load(folder)
 
 

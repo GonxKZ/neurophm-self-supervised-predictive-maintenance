@@ -52,8 +52,6 @@ def explaining(what: Path | str) -> Generator[None]:
     """Whatever goes wrong with it, from its content to the disk that has it, becomes a message that names it."""
     try:
         yield
-    except UserError:
-        raise
     except FileNotFoundError:
         raise UserError(f"{what} does not exist") from None
     except ValidationError as error:

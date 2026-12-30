@@ -43,9 +43,9 @@ class Bundle:
             path = _inside(folder, name)
             with explaining(path):
                 if not path.is_file():
-                    raise UserError(f"{path} does not exist")
+                    raise FileNotFoundError
                 if sha256_of(path) != sha256:
-                    raise UserError(f"{path} is not the file that was exported")
+                    raise ValueError("this is not the file that was exported")
         for name in (manifest.self_test.history, manifest.self_test.expected):
             if name not in manifest.files:
                 raise UserError(f"{folder / _MANIFEST} does not list {name}")
@@ -58,7 +58,7 @@ class Bundle:
         # A model whose numbers overflow gives an answer that the contract rejects, and that is what has to be told
         with explaining(f"the self-test of {folder / _MANIFEST}"), np.errstate(over="ignore", invalid="ignore"):
             for difference in _differences(_comparable(example.answer(bundle)), _comparable(expected)):
-                raise UserError(f"the self-test of {folder}: {difference}")
+                raise ValueError(difference)
         return bundle
 
 

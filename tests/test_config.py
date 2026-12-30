@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from neurophm.config import Choice, UserError, fingerprint, read_json, read_toml
+from neurophm.config import Choice, UserError, explaining, fingerprint, read_json, read_toml
 from neurophm.contracts.runs import ExperimentFile
 
 
@@ -90,6 +90,11 @@ def test_a_file_that_cannot_be_read_is_named(
     (tmp_path / "binary").write_bytes(b"\xff\xfe")
     with pytest.raises(UserError, match=r"binary: "):
         read(tmp_path / "binary", ExperimentFile)
+
+
+def test_a_message_from_another_part_also_gets_the_name() -> None:
+    with pytest.raises(UserError, match=r"^the model: the speed is not known$"), explaining("the model"):
+        raise UserError("the speed is not known")
 
 
 def test_the_fingerprint_depends_on_the_content_and_not_on_the_order_of_the_keys() -> None:
